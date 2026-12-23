@@ -1,0 +1,11 @@
+# real location data: never commit
+data/
+
+# secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
