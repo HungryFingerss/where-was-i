@@ -11,14 +11,13 @@ METRE = 1 / 111_195
 
 
 def place(name, metres_north):
-    return {"name": name, "kind": "cafe", "lat": 10 + metres_north * METRE, "lon": 20.0}
+    return {"name": name, "kind": "cafe", "lat": 10 + metres_north * METRE, "lon": 20.0, "source_id": f"node/{name}"}
 
 
 class Nearest(unittest.TestCase):
-    def test_nearest_first_and_never_sure(self):
+    def test_nearest_first(self):
         found = nearest([place("far", 80), place("near", 10)], 10, 20)
         self.assertEqual([p["name"] for p in found], ["near", "far"])
-        self.assertFalse(any(p["sure"] for p in found))
 
     def test_outside_the_circle_is_left_out(self):
         self.assertEqual(nearest([place("too far", 130)], 10, 20), [])

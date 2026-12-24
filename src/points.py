@@ -9,6 +9,12 @@ class Point(NamedTuple):
     lon: float
     accuracy: float     # metres: how unsure the phone was
     provider: str       # "gps", "network" or "fused"
+    speed: float | None = None      # metres per second; network readings have none
+    battery: int | None = None
+
+
+def number(text, kind):
+    return kind(text) if text else None
 
 
 def load_points(path):
@@ -22,5 +28,7 @@ def load_points(path):
                 lon=float(row["lon"]),
                 accuracy=float(row["accuracy"]),
                 provider=row["provider"],
+                speed=number(row["speed"], float),
+                battery=number(row["battery"], int),
             ))
     return sorted(points, key=lambda point: point.time)

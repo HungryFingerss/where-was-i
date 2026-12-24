@@ -68,7 +68,73 @@ first point; version **B** from the middle of the group.
 recognised on the laptop and never sent.
 
 - Files: `src/names.py`, `tests/test_names.py` (4 tests, no internet).
-- It asks Nominatim for 42 kinds of place, one request each, so a new stop takes about a minute. Repeats come from
-  the cache in `data/names.json`.
+- It asks Nominatim for 42 kinds of place, one request each, so a new spot takes one to three minutes. A later stop
+  within 25 m reuses the answer from `data/names.json`, so the place isn't sent again.
 - **Result, 22 December:** 1 place near the restaurant, 6 near the cafe. Going from 8 kinds to 42 added only one place, so
   the map itself is thin here. Typing a name will matter.
+
+---
+
+# Brick 3: save it all in Supabase (built 2026-12-24)
+
+**Its one job:** keep points, stops and candidates in the database, and never save anything twice.
+
+| file | job |
+|---|---|
+| `sql/001_tables.sql` | the four tables, with the doors locked (row level security) |
+| `src/db.py` | the only file that talks to the database: Supabase's web API, with the secret key from `.env` |
+| `src/load.py` | raw CSV points in |
+| `src/save_stops.py` | points in the database → stops |
+| `src/save_candidates.py` | finished stops → nearby places. Home is never sent |
+
+- **IDs make retries safe:** a point's ID is made from the reading, a stop's from when it began, a candidate's from its
+  stop and its map ID. The same thing always gets the same ID, so running anything again adds nothing.
+- **A rebuild never touches a name:** `save_stops.py` doesn't send `place_id`.
+- **Result, 22 and 23 December:** 191 points, 6 stops, 14 candidates. Run again: 0 new. With the public key: nothing.
+- `places` is empty: naming a stop is still to be built.
+
+## Side experiment: does Google know the places OpenStreetMap misses? (2026-12-24)
+
+Billing for the API couldn't be set up, so the two pins were pasted into Google Maps by hand. Distances are read off the
+map's scale, so they are rough.
+
+| | OpenStreetMap | Google Maps |
+|---|---|---|
+| the restaurant | not on the map | there, about 12 m from the pin, the nearest place |
+| the cafe | not on the map | there, about 30 m from the pin, about the 5th nearest labelled place |
+
+- **Google's map is far better here:** 2 of 2 against 0 of 2.
+- **But "take the nearest" would still be wrong for the cafe,** so a list to pick from (D19) and the fingerprint (D20) stay.
+- Free for one user (35,000 searches a month in India), but its names can't be stored, only its place IDs.
+- `src/try_google.py` is ready for when there is a key. It prints and saves nothing.
+- Parked: stay on OpenStreetMap for now.
+
+---
+
+# Brick 4: the server (in progress)
+
+**Its one job:** be the only door between the phone and the database.
+
+| piece | status |
+|---|---|
+| 1. `/points`: check the token, check the points, save the new ones, reply with the IDs that are safe | built 2026-12-24, laptop only |
+| 2. Send real points with a real login | done 2026-12-24: 20 points sent, 20 confirmed, nothing saved twice |
+| 3. Update the stops after each batch | built 2026-12-24, laptop only |
+| 4. Put it on Vercel | |
+| 5. The 15-minute job for nearby places | written and tested on a fake map; needs `sql/002_naming_job.sql` |
+
+- `src/auth.py`: a login token in, the user's ID out. `src/server.py`: the address and the checks.
+- FastAPI does the web part and check 2. It is the first framework here, and the first packages (`requirements.txt`).
+- The reply names every point that is safe, not only the new ones. If a reply gets lost, the phone sends the same points
+  again and must still hear "got it".
+- **Stops, batch by batch:** a finished stop never changes, so after each batch only the points since the last finished stop
+  are read again. Tested against rebuilding everything: the same stops, on made-up days and on the two real ones.
+- If updating the stops fails, the phone still hears "got it", because the points are safe. The next batch catches up.
+- A point that arrives very late can leave an outdated stop behind. For now the server only reports it.
+- **The job** (`src/save_candidates.py`): takes finished stops the map hasn't been asked about, one at a time. Near a private
+  place: skipped, never sent. Same spot as an earlier stop: the old answer is reused. Otherwise: ask the map. Only then is
+  the stop marked as done, so a run that breaks halfway is simply repeated.
+- One run on Vercel's free plan may take 300 seconds. If there isn't enough time left for a lookup, the next run does it.
+- **For brick 6:** one bad point refuses the whole batch, and the answer says which one. The phone has to set that point
+  aside, or it would send the same refused batch forever.
+

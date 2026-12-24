@@ -12,6 +12,7 @@ class Stop(NamedTuple):
     lat: float          # the pin: the average of the group's points
     lon: float
     points: int
+    accuracy: float     # the average of its points, in metres
 
 
 def middle(group):
@@ -32,7 +33,8 @@ def find_stops(points, radius_m=50, min_minutes=3, version="B"):
             group.append(point)
 
         if group[-1].time - group[0].time >= timedelta(minutes=min_minutes):
-            stops.append(Stop(group[0].time, group[-1].time, *middle(group), len(group)))
+            accuracy = sum(p.accuracy for p in group) / len(group)
+            stops.append(Stop(group[0].time, group[-1].time, *middle(group), len(group), accuracy))
             i += len(group)                 # a stop: carry on after it
         else:
             i += 1                          # just passing through: try again from the next point

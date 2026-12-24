@@ -67,6 +67,9 @@ last month?" This file is the design discussion and the decision log. Code comes
 | D18 | How are points grouped into a stop? | A: measure from the group's first point / B: measure from the middle of the group | **B: the middle of all the points so far** | the first point is often recorded while still walking in, so A cut one visit in two; B settles where the time was actually spent | 2026-12-23 |
 | D19 | What does the naming brick return? | the one nearest place / a list of nearby places, never certain | **always a list: the nearest 5–10 places within about 100 m, nearest first, all marked unsure.** Only Jagan's choice makes a name certain | its one job is "you were around here, and these places are nearby"; GPS can't tell next-door shops apart | 2026-12-23 |
 | D20 | How does the app know a place on later visits? | ask every time / Google's likely-place feature / UPI payment notifications / a Wi-Fi fingerprint | **a Wi-Fi fingerprint, captured at the visit. A place = Jagan's name + its fingerprint + a rough location** | name it once, no bookkeeping after that; a name tied to GPS alone would mix up two neighbours. UPI: too much work for v1, and reading payments is a red flag for users | 2026-12-23 |
+| D21 | What is the server written in? | JavaScript / Python | **Python** | bricks 1 to 3 are Python, so their code is reused | 2026-12-24 |
+| D22 | How does the server know it's really my phone? | one shared secret key / a login token | **a login token (JWT): log in once, and every batch carries it.** The server checks the signature and takes the user ID from the token, never from the phone's own words | nobody can send points pretending to be me | 2026-12-24 |
+| D23 | When are nearby places looked up? | while the phone waits / in the background | **in the background, every 15 minutes, for finished stops that have no candidates yet.** On each push the server only saves the points, updates the stops and replies | the map takes a minute or more; the phone should never wait for it | 2026-12-24 |
 
 ## Notes behind the decisions
 
@@ -155,9 +158,20 @@ last month?" This file is the design discussion and the decision log. Code comes
   the server marks the last stop **"ongoing"** and closes it when the next points show you moved away.
 - Only **stops** are named, not every point: a handful of lookups a day.
 
+**The server (D21, D22, D23)**
+- **One address for the phone:** `/points`. A batch of points goes in; the IDs that were saved come back, and the phone
+  marks those as synced.
+- **Three checks:** is the token good? Is each point sensible (a real time, a latitude and longitude in range)? Is it
+  new? A known ID is skipped, so a retry never doubles anything.
+- The token lasts about an hour, and the phone swaps it for a fresh one, so a stolen one is not useful for long.
+- **Answer fast, do slow work later** (D23). The schedule may run twice for one slot, which is harmless: stops that
+  already have candidates are skipped.
+- To check when building: Vercel's free plan allows a schedule every 15 minutes, and how long one run may take (one new
+  spot needs 1 to 3 minutes of map lookups).
+
 **Security standards, part of v1, not extras** (your exact location now leaves the phone)
 - HTTPS on every request (Vercel gives it by default).
-- A secret key on the sync endpoint, so only your phone can write.
+- A login token on every request (D22), so only your phone can write.
 - The database encrypted at rest (managed providers do this), and a login so only you can read.
 
 ## The questions v1 answers (D5)
@@ -227,6 +241,8 @@ Notes on D7 (place names):
 - Question type 3 (a place by description): needs notes from Jagan or place details.
 - **What is the purpose of the app?** To discuss after the output and the process.
 - The safety version.
+- **Routes, after v1:** "Which street did I take to get there?" The raw points already hold it, so nothing extra needs
+  saving now.
 
 ## Open questions (next, in order)
 
