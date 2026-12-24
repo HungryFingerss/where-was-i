@@ -124,6 +124,20 @@ class Server(unittest.TestCase):
         with patch.object(server, "update_stops", broken):
             self.assertEqual(self.send(one).json(), {"saved": [one["id"]]})
 
+    def test_only_vercel_can_start_the_job(self):
+        ran = []
+        def job(shown=None):
+            headers = {"Authorization": f"Bearer {shown}"} if shown else {}
+            return self.phone.post("/jobs/nearby-places", headers=headers).status_code
+        with patch.object(server, "run", lambda: ran.append(1) or {"asked": 0}):
+            with patch.dict("os.environ", {"CRON_SECRET": "a-long-secret"}):
+                self.assertEqual([job(), job("wrong"), job(token())], [401, 401, 401])      # my own login doesn't count
+                self.assertEqual(ran, [])
+                self.assertEqual(job("a-long-secret"), 200)
+            with patch.dict("os.environ", clear=True):
+                self.assertEqual([job(), job("a-long-secret")], [401, 401])
+        self.assertEqual(ran, [1])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -35,7 +35,7 @@ What two days of real data taught me:
 Python 3.10+. The recordings are CSV files from [GPSLogger](https://github.com/mendhak/gpslogger).
 
 ```
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 python -m unittest discover tests                  # no internet needed
 python src/show_stops.py data/raw/<day>.csv        # where I stopped; needs no database
 ```

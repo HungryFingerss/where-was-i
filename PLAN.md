@@ -120,8 +120,8 @@ map's scale, so they are rough.
 | 1. `/points`: check the token, check the points, save the new ones, reply with the IDs that are safe | built 2026-12-24, laptop only |
 | 2. Send real points with a real login | done 2026-12-24: 20 points sent, 20 confirmed, nothing saved twice |
 | 3. Update the stops after each batch | built 2026-12-24, laptop only |
-| 4. Put it on Vercel | |
-| 5. The 15-minute job for nearby places | written and tested on a fake map; needs `sql/002_naming_job.sql` |
+| 4. Put it on Vercel | `vercel.json` written, and Vercel's own build passes; not online yet |
+| 5. The 15-minute job for nearby places | done 2026-12-24 on the laptop: 3 stops near home skipped, 1 answer reused |
 
 - `src/auth.py`: a login token in, the user's ID out. `src/server.py`: the address and the checks.
 - FastAPI does the web part and check 2. It is the first framework here, and the first packages (`requirements.txt`).
@@ -134,6 +134,8 @@ map's scale, so they are rough.
 - **The job** (`src/save_candidates.py`): takes finished stops the map hasn't been asked about, one at a time. Near a private
   place: skipped, never sent. Same spot as an earlier stop: the old answer is reused. Otherwise: ask the map. Only then is
   the stop marked as done, so a run that breaks halfway is simply repeated.
+- Vercel starts it by calling `/jobs/nearby-places` with a secret (`CRON_SECRET`). A fully private job, with no address, is
+  still experimental for Python there (checked 2026-12-24).
 - One run on Vercel's free plan may take 300 seconds. If there isn't enough time left for a lookup, the next run does it.
 - **For brick 6:** one bad point refuses the whole batch, and the answer says which one. The phone has to set that point
   aside, or it would send the same refused batch forever.

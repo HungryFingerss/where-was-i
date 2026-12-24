@@ -1,4 +1,8 @@
+import hmac
+import os
+import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from uuid import UUID
 
 import jwt
@@ -6,12 +10,14 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))      # so Vercel finds the files next to this one
 import db
 from auth import BadToken, user_from
+from save_candidates import run
 from save_stops import update_stops
 
-# The hub. For now it has one address: the phone sends points, and hears back which ones are safely saved.
-# After each batch, the stops are brought up to date.
+# The hub. /points: the phone sends points, hears back which ones are safely saved, and the stops are brought up to date.
+# /jobs/nearby-places: Vercel calls it every 15 minutes (see vercel.json) to look up what is near new stops.
 #   python -m uvicorn server:app --app-dir src        (on the laptop, at http://127.0.0.1:8000)
 
 app = FastAPI(title="Where Was I", docs_url=None, redoc_url=None, openapi_url=None)      # no public manual
@@ -77,3 +83,21 @@ def receive_points(batch: Batch, user_id: str = Depends(current_user)):
     except db.DatabaseError as error:
         print(f"stops not updated: {error}")
     return {"saved": [row["id"] for row in safe]}
+
+
+# Vercel shows the CRON_SECRET we set there. Without the right one, or if none is set, the job doesn't run.
+def only_vercel(shown: HTTPAuthorizationCredentials | None = Depends(ticket)):
+    secret = os.environ.get("CRON_SECRET", "")
+    if not secret or shown is None or not hmac.compare_digest(shown.credentials.encode(), secret.encode()):
+        raise HTTPException(401, "not for you")
+
+
+@app.post("/jobs/nearby-places", dependencies=[Depends(only_vercel)])
+def nearby_places():
+    try:
+        done = run()
+    except db.DatabaseError as error:
+        print(error)
+        raise HTTPException(503, "the database is away: the next run will do it")
+    print(done)
+    return done
