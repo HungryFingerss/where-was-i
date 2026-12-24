@@ -21,6 +21,10 @@ a database remembers → an agent answers, with evidence and how sure it is.
 | 3. `sql/`, `src/db.py` | keep it all in Supabase, and never save anything twice |
 | 4. `src/server.py`, `src/save_candidates.py` | the only door to the database: checks the login, takes in points, updates the stops, and looks up nearby places in the background |
 
+The four tables ([open the drawing](docs/tables.excalidraw) at excalidraw.com to edit it):
+
+![The four tables: points, stops, candidates and places](docs/tables.png)
+
 What two days of real data taught me:
 - Sitting still doesn't look still. Indoors the dot wandered up to 42 m while I sat in my room.
 - The stops were right, but the map didn't have either place I went to. It only knew the neighbours.
@@ -51,7 +55,6 @@ and until one is saved (home), nothing is sent at all.
 
 My recordings and keys aren't in this repo. The tests use made-up points.
 
-- [docs/tables.excalidraw](docs/tables.excalidraw): the four tables (open it at excalidraw.com)
 - [DESIGN.md](DESIGN.md): every decision, the options, and why
 - [PLAN.md](PLAN.md): the bricks
 
