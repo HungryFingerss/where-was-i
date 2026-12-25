@@ -73,10 +73,12 @@ class SaveStops(unittest.TestCase):
         dice = random.Random(1)
         for _ in range(30):
             points, minute, metre = [], 0, 0
-            for _ in range(6):                   # sit somewhere with a jumpy dot, then walk on
+            for _ in range(6):                   # sit somewhere with a jumpy dot, sometimes go silent, then walk on
                 for _ in range(dice.randrange(2, 12)):
                     minute += dice.uniform(0.3, 6)
                     points.append(at(minute, metre + dice.uniform(-28, 28)))
+                    if dice.random() < 0.1:
+                        minute += dice.uniform(30, 600)
                 for _ in range(dice.randrange(4, 15)):
                     minute, metre = minute + 0.5, metre + 27
                     points.append(at(minute, metre))

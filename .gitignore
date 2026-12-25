@@ -1,5 +1,5 @@
 # real location data: never commit
-data/
+/data/
 
 # secrets
 .env

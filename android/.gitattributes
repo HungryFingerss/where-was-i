@@ -1,0 +1,5 @@
+# The same on every computer: Linux needs plain line endings in gradlew.
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.webp binary

@@ -14,8 +14,9 @@ from load import as_row
 from points import load_points
 from server import app
 
-# A test with a real login: log in, start the server on this laptop, and send it 20 points that are already saved.
-#   python src/try_login.py
+# A test with a real login: log in, and send the server 20 points that are already saved.
+#   python src/try_login.py                                         (starts the server on this laptop)
+#   python src/try_login.py https://your-server.example            (the real one, online)
 # The login comes from my_email and my_password in .env, or from the keyboard if they aren't there. It goes to Supabase
 # and nowhere else. Neither the password nor the token is printed.
 
@@ -42,29 +43,38 @@ def log_in(env):
     return reply["access_token"]
 
 
-def main():
-    env = db.settings()
-    token = log_in(env)
-    print("1. logged in, and got a real ticket")
-
+def start_here():
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=8765, log_level="warning"))
     threading.Thread(target=server.run, daemon=True).start()
     while not server.started:
         time.sleep(0.1)
+    return HERE
+
+
+def main():
+    address = sys.argv[1].rstrip("/") if len(sys.argv) > 1 else None
+    if address and not address.startswith("https://"):
+        sys.exit("the address must start with https://, so the ticket travels locked")
+    env = db.settings()
+    token = log_in(env)
+    print("1. logged in, and got a real ticket")
+
+    address = address or start_here()
+    print(f"   the server: {address}")
 
     me = env["my_user_id"]
     before = db.count("points", me), db.count("stops", me)
     batch = [as_row(me, point) for point in load_points(RAW)[:20]]
     for row in batch:
         del row["user_id"]                       # the phone never says who it is: the ticket does
-    status, reply = post(f"{HERE}/points", {"points": batch}, {"Authorization": f"Bearer {token}"})
+    status, reply = post(f"{address}/points", {"points": batch},
+                         {"Authorization": f"Bearer {token}", "User-Agent": "where-was-i/0.1"})
     if status != 200:
         sys.exit(f"2. the server said no ({status}): {reply}")
     print(f"2. sent {len(batch)} points, and heard 'got it' for {len(reply['saved'])}")
     after = db.count("points", me), db.count("stops", me)
     print(f"3. points before and after: {before[0]}, {after[0]}. stops: {before[1]}, {after[1]}")
     print("all good" if len(reply["saved"]) == 20 and before == after else "something is off: tell Claude")
-    server.should_exit = True
 
 
 if __name__ == "__main__":

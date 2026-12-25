@@ -70,6 +70,7 @@ last month?" This file is the design discussion and the decision log. Code comes
 | D21 | What is the server written in? | JavaScript / Python | **Python** | bricks 1 to 3 are Python, so their code is reused | 2026-12-24 |
 | D22 | How does the server know it's really my phone? | one shared secret key / a login token | **a login token (JWT): log in once, and every batch carries it.** The server checks the signature and takes the user ID from the token, never from the phone's own words | nobody can send points pretending to be me | 2026-12-24 |
 | D23 | When are nearby places looked up? | while the phone waits / in the background | **in the background, every 15 minutes, for finished stops that have no candidates yet.** On each push the server only saves the points, updates the stops and replies | the map takes a minute or more; the phone should never wait for it | 2026-12-24 |
+| D24 | What does a long silence mean? | I stayed (GPSLogger's rule) / nobody knows | **no point recorded for more than 45 minutes (three missed heartbeats) ends the stop at its last point, and the time in between is "I don't know".** The gap isn't stored: it is the space between two stops | the server claimed 37 hours at home while nothing was recording; an honest "don't know" beats a confident wrong answer. Price: if the app is killed in a cafe, that visit becomes two stops | 2026-12-25 |
 
 ## Notes behind the decisions
 

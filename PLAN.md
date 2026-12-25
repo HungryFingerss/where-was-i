@@ -111,17 +111,17 @@ map's scale, so they are rough.
 
 ---
 
-# Brick 4: the server (in progress)
+# Brick 4: the server (done and online 2026-12-24)
 
 **Its one job:** be the only door between the phone and the database.
 
 | piece | status |
 |---|---|
-| 1. `/points`: check the token, check the points, save the new ones, reply with the IDs that are safe | built 2026-12-24, laptop only |
+| 1. `/points`: check the token, check the points, save the new ones, reply with the IDs that are safe | online 2026-12-24 |
 | 2. Send real points with a real login | done 2026-12-24: 20 points sent, 20 confirmed, nothing saved twice |
-| 3. Update the stops after each batch | built 2026-12-24, laptop only |
-| 4. Put it on Vercel | `vercel.json` written, and Vercel's own build passes; not online yet |
-| 5. The 15-minute job for nearby places | done 2026-12-24 on the laptop: 3 stops near home skipped, 1 answer reused |
+| 3. Update the stops after each batch | online 2026-12-24; the silence rule (D24) added 2026-12-25 |
+| 4. Put it on Vercel | online 2026-12-24, real login tested |
+| 5. The 15-minute job for nearby places | done 2026-12-24 on the laptop: 3 stops near home skipped, 1 answer reused. Seen running by itself online 2026-12-25 |
 
 - `src/auth.py`: a login token in, the user's ID out. `src/server.py`: the address and the checks.
 - FastAPI does the web part and check 2. It is the first framework here, and the first packages (`requirements.txt`).
@@ -140,3 +140,21 @@ map's scale, so they are rough.
 - **For brick 6:** one bad point refuses the whole batch, and the answer says which one. The phone has to set that point
   aside, or it would send the same refused batch forever.
 
+---
+
+# Brick 6: the phone app (in progress)
+
+**Its one job:** record where I am, and get every point safely to the server. Kotlin, in `android/`.
+
+| piece | status |
+|---|---|
+| 1. A point every 25 m into the phone's own database, screen locked too | done 2026-12-25: a 19-minute walk, points 25 to 30 m apart |
+| 2. The heartbeat (D17) | done 2026-12-25: first one after 3 min 1 s. Needs the battery setting "Unrestricted" to be on time |
+| 3. Log in, the outbox, "Send now" (a test button; keep or remove it later) | done 2026-12-25: 50 sent, 50 arrived, none twice |
+| 4. Sending by itself (D13) | built 2026-12-25, being tested on the phone |
+| 5. A full day, some of it offline, loses nothing | to do |
+
+- A point leaves the outbox only when the server has named it as saved. The point itself stays on the phone.
+- The app stays logged in until I log out. Only the login service saying "this login has ended" can end it, never an error.
+- The app reads three public values from `.env` when it is built. The server's secret key must never be one of them.
+- To build: open `android/` in Android Studio. Tests: `gradlew testDebugUnitTest`.

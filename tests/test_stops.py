@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from geo import distance_m
 from points import Point
-from stops import find_stops
+from stops import find_stops, HEARTBEATS_SINCE
 
 # Made-up points only, near latitude 10, longitude 20. Run: python -m unittest discover tests
 
@@ -50,6 +50,34 @@ class FindStops(unittest.TestCase):
 
     def test_too_short_is_not_a_stop(self):
         self.assertEqual(find_stops([at(0, 0), at(1, 10), at(2, 5), at(2.5, 200)]), [])
+
+    # At home, with a heartbeat every 15 minutes, from one minute to another.
+    def still(self, first, last):
+        return [at(minute, 0) for minute in range(first, last + 1, 15)]
+
+    def minutes(self, stop):
+        return [(moment - START).total_seconds() / 60 for moment in (stop.start, stop.end)]
+
+    def test_a_long_stay_with_heartbeats_is_one_stop(self):
+        stops = find_stops(self.still(0, 600))
+        self.assertEqual([self.minutes(stop) for stop in stops], [[0, 600]])
+
+    def test_a_dead_battery_leaves_a_gap(self):
+        # Home, nothing for 11 hours, home again: two stops, and nothing claimed in between.
+        stops = find_stops(self.still(0, 60) + self.still(720, 780))
+        self.assertEqual([self.minutes(stop) for stop in stops], [[0, 60], [720, 780]])
+
+    def test_45_minutes_is_still_one_stop_and_more_is_not(self):
+        self.assertEqual(len(find_stops([at(0, 0), at(5, 0), at(50, 0), at(55, 0)])), 1)
+        self.assertEqual(len(find_stops([at(0, 0), at(5, 0), at(50.1, 0), at(55, 0)])), 2)
+
+    def test_two_lonely_points_far_apart_in_time_are_not_a_stop(self):
+        self.assertEqual(find_stops([at(0, 0), at(300, 0)]), [])
+
+    def test_before_the_heartbeat_a_silence_still_means_i_stayed(self):
+        early = HEARTBEATS_SINCE - timedelta(days=2)
+        points = [Point(early + timedelta(hours=hour), 10, 20.0, 5.0, "gps") for hour in (0, 3, 13)]
+        self.assertEqual(len(find_stops(points)), 1)
 
     def test_no_points(self):
         self.assertEqual(find_stops([]), [])
