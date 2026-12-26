@@ -158,3 +158,28 @@ map's scale, so they are rough.
 - The app stays logged in until I log out. Only the login service saying "this login has ended" can end it, never an error.
 - The app reads three public values from `.env` when it is built. The server's secret key must never be one of them.
 - To build: open `android/` in Android Studio. Tests: `gradlew testDebugUnitTest`.
+
+---
+
+# Brick 5: asking (in progress)
+
+**Its one job:** a question in plain words in, an honest answer out.
+
+| piece | status |
+|---|---|
+| 1. The model client (`src/model.py`) | done 2026-12-25 |
+| 2. Tool: find stops (`src/tools.py` checks the arguments, `src/timeline.py` writes the sentences) | built 2026-12-26, tried on the real days |
+| 3. Stop numbers (`sql/003_stop_numbers.sql`) | run 2026-12-26: 13 stops, numbered 1 to 13 |
+| 4. Tool: name a stop (`src/naming.py`), and the history of old names (`sql/004_name_changes.sql`) | done 2026-12-26 |
+| 5. Tool: rename a place (`src/renaming.py`) | done 2026-12-26 |
+| 6. The loop, and asking from the app (it sends the waiting points first, D13) | to do |
+
+- **For the loop:** the model needs a calendar of the last days in its instructions, and one line saying when "last night"
+  was and which date its midnight has. Without that line it put "last night around 12" a whole day too early, and nothing
+  looked wrong. With it: 8 of 8 questions right.
+- The answer always says the date it used, so a wrong guess can be seen.
+- When a tool's answer says ASK THE USER, the loop has to stop there and wait for me. The tools already drop an answer to a
+  question that was never asked (`asked=False`); the loop has to say whether it was.
+- A rename comes back with a change that waits. The loop keeps it, and if my next message is a clear yes (`src/yes.py`) the
+  loop itself calls `renaming.apply`. Any other message drops it.
+- Say everything in full: the model read "Tall Tree (12 m)" as a tree 12 metres high. Now it says "12 m away".
