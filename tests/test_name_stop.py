@@ -53,7 +53,7 @@ class NameStop(unittest.TestCase):
         place = self.places[-1]
         self.assertEqual((place["name"], place["lat"], self.stops[4]["place_id"]), ("Tall Tree", self.stops[4]["lat"], place["id"]))
         self.assertIn("Saved: stop 4 (Wed 02 Jan 2030, 10:00 to 11:00) is now Tall Tree, a new place.", answer)
-        self.assertIn("at about the same spot: stop 5.", answer)
+        self.assertIn("at about the same spot: stop 5 (Wed 02 Jan 2030, 10:00 to 11:00).", answer)
         self.assertIsNone(self.stops[5]["place_id"])
 
     def test_a_name_i_know_close_by_is_the_same_place(self):

@@ -18,8 +18,9 @@ def read_stop(user_id, number):
 
 
 def read_nameless(user_id):
-    return db.read_all("stops", {"select": "id,number,lat,lon", "user_id": f"eq.{user_id}", "place_id": "is.null",
-                                 "order": "number"})
+    return [timeline.with_times(row) for row in db.read_all("stops", {
+        "select": "id,number,lat,lon,start_time,end_time", "user_id": f"eq.{user_id}", "place_id": "is.null",
+        "order": "number"})]
 
 
 def plain(name):
@@ -63,8 +64,8 @@ def name_stop(user_id, number, name, place=None):
         db.add_new("places", [target])
     db.change("stops", stop["id"], {"place_id": target["id"]})
     said = [f"Saved: {visit} is now {words}." + (f" It was {before} before." if before else ""), "Only this visit changed."]
-    others = [str(one["number"]) for one in read_nameless(user_id) if one["id"] != stop["id"] and far(one, stop) <= SAME_SPOT_M]
+    others = [f"stop {one['number']} ({timeline.from_to(one['start'], one['end'])})" for one in read_nameless(user_id) if one["id"] != stop["id"] and far(one, stop) <= SAME_SPOT_M]
     if others and not target.get("private"):
-        said.append(f"Also without a name, and at about the same spot: stop {', '.join(others)}. It may be the same place or "
+        said.append(f"Also without a name, and at about the same spot: {', '.join(others[-3:])}. It may be the same place or "
                     f"one next door, so do not name it unless the user says so.")
     return " ".join(said)

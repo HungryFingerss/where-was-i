@@ -172,7 +172,12 @@ map's scale, so they are rough.
 | 3. Stop numbers (`sql/003_stop_numbers.sql`) | run 2026-12-26: 13 stops, numbered 1 to 13 |
 | 4. Tool: name a stop (`src/naming.py`), and the history of old names (`sql/004_name_changes.sql`) | done 2026-12-26 |
 | 5. Tool: rename a place (`src/renaming.py`) | done 2026-12-26 |
-| 6. The loop, and asking from the app (it sends the waiting points first, D13) | to do |
+| 6. The session log (`src/session_log.py`, `sql/005_messages.sql`) | done 2026-12-26 |
+| 7. The loop (`src/agent.py`) | built 2026-12-26, tried with the real model and the real days, saving switched off |
+| 8. The rolling summary (`src/memory.py`, `sql/006_summaries.sql`) | done 2026-12-26 |
+| 9. Asking from the app (it sends the waiting points first, D13) | to do |
+| 10. Searching old chats: words (BM25) and meaning (embeddings) | decide after a few days of real use (D37) |
+| 11. Traces, then evals that read them | to do |
 
 - **For the loop:** the model needs a calendar of the last days in its instructions, and one line saying when "last night"
   was and which date its midnight has. Without that line it put "last night around 12" a whole day too early, and nothing
@@ -183,3 +188,6 @@ map's scale, so they are rough.
 - A rename comes back with a change that waits. The loop keeps it, and if my next message is a clear yes (`src/yes.py`) the
   loop itself calls `renaming.apply`. Any other message drops it.
 - Say everything in full: the model read "Tall Tree (12 m)" as a tree 12 metres high. Now it says "12 m away".
+- The free key allows 8,000 tokens a minute. Six quick questions in a row went over it; the agent then says it is busy.
+- Tell it when NOT to use a tool. "I miss the place I grew up in" got "On Saturday the 19th it isn't known where you were".
+- A tool's answer without a date made the model invent one. Every answer of ours says its date.

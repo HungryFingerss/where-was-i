@@ -9,10 +9,11 @@ from db import settings
 
 # The one door to the language model. Its one job: send a conversation, bring back what the model said.
 # It doesn't know about places, stops or tools of ours, and it never runs a tool: it only reports what the model asked for.
-# Almost every company speaks this same format, so moving to another one means changing these three lines.
+# Almost every company speaks this same format, so moving to another one means changing these lines.
 
 URL = "https://api.groq.com/openai/v1/chat/completions"
 MODEL = "openai/gpt-oss-120b"
+SMALL = "openai/gpt-oss-20b"                     # for easy work, with an allowance of its own
 KEY = "groq_key"                                 # its name in .env and on Vercel, never the key itself
 
 TRIES = 3
@@ -40,13 +41,14 @@ class Reply(NamedTuple):
     message: dict                                # the reply as it has to go back into the conversation
     tokens: int
     limits: dict                                 # what the company says is left of our allowance
+    reasoning: str = ""                          # what it thought first: for our log, never sent back
 
 
-def ask(messages, tools=None):
+def ask(messages, tools=None, which=None):
     key = os.environ.get(KEY) or settings().get(KEY)
     if not key:
         raise ModelError(f"missing setting: {KEY}")
-    body = {"model": MODEL, "messages": messages, "temperature": 0}      # 0: the same question, the same answer
+    body = {"model": which or MODEL, "messages": messages, "temperature": 0}      # 0: the same question, the same answer
     if tools:
         body["tools"] = tools
     for attempt in range(1, TRIES + 1):
@@ -91,7 +93,8 @@ def read(answer, headers):
              for call in said.get("tool_calls") or []]
     limits = {name.lower().removeprefix("x-ratelimit-"): value for name, value in headers.items()
               if name.lower().startswith("x-ratelimit-")}
-    return Reply(message["content"], calls, message, answer.get("usage", {}).get("total_tokens", 0), limits)
+    return Reply(message["content"], calls, message, answer.get("usage", {}).get("total_tokens", 0), limits,
+                 said.get("reasoning") or "")
 
 
 def arguments(text):
