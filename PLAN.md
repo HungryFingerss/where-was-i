@@ -131,8 +131,8 @@ map's scale, so they are rough.
   are read again. Tested against rebuilding everything: the same stops, on made-up days and on the two real ones.
 - If updating the stops fails, the phone still hears "got it", because the points are safe. The next batch catches up.
 - A point that arrives very late can leave an outdated stop behind. For now the server only reports it.
-- **The job** (`src/save_candidates.py`): takes finished stops the map hasn't been asked about, one at a time. Near a private
-  place: skipped, never sent. Same spot as an earlier stop: the old answer is reused. Otherwise: ask the map. Only then is
+- **The job** (`src/save_candidates.py`): takes finished stops the map hasn't been asked about, one at a time. Within 50 m of
+  home: marked as home. Within 100 m: never sent, so the name has to come from me (D25). Same spot as an earlier stop: the old answer is reused. Otherwise: ask the map. Only then is
   the stop marked as done, so a run that breaks halfway is simply repeated.
 - Vercel starts it by calling `/jobs/nearby-places` with a secret (`CRON_SECRET`). A fully private job, with no address, is
   still experimental for Python there (checked 2026-12-24).

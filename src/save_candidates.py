@@ -12,13 +12,24 @@ from names import SAME_SPOT_M, TooSlow, ask_all, nearest
 # Running it again, or twice at once, does no harm. A stop near a private place (home) is never sent to the map.
 
 SOURCE = "openstreetmap"
-PRIVATE_M = 100
+
+# Two circles around a private place, with one job each (D25):
+HOME_M = 50                                      # inside: I was AT that place
+PRIVATE_M = 100                                  # inside: never sent to the map. From 50 to 100 m it's a real stop, but
+                                                 # it would give away where home is, so its name has to come from me
+
 ONE_RUN = 280                                    # seconds; Vercel ends a run at 300
 ONE_LOOKUP = 200                                 # leave this much time, or let the next run do it
 
 
 def close(one, other, metres):
     return distance_m(one["lat"], one["lon"], other["lat"], other["lon"]) <= metres
+
+
+def at_private_place(stop, private):
+    # The nearest private place, if I was at it. None = I was somewhere else.
+    near = [place for place in private if close(place, stop, HOME_M)]
+    return min(near, key=lambda place: distance_m(place["lat"], place["lon"], stop["lat"], stop["lon"]), default=None)
 
 
 def as_row(stop_id, place):
@@ -40,16 +51,22 @@ def asked_before(stop, private):
 
 def run():
     started = time.monotonic()
-    done = {"private": 0, "reused": 0, "asked": 0, "left": 0}
-    waiting = db.read_all("stops", {"select": "id,user_id,lat,lon", "status": "eq.closed", "looked_up_at": "is.null",
+    done = {"home": 0, "private": 0, "reused": 0, "asked": 0, "left": 0}
+    waiting = db.read_all("stops", {"select": "id,user_id,lat,lon,place_id", "status": "eq.closed", "looked_up_at": "is.null",
                                     "order": "start_time"})
-    private = db.read_all("places", {"select": "user_id,lat,lon", "private": "is.true", "order": "id"})
+    private = db.read_all("places", {"select": "id,user_id,lat,lon", "private": "is.true", "order": "id"})
     for number, stop in enumerate(waiting):
         mine = [place for place in private if place["user_id"] == stop["user_id"]]
         if not mine:                             # no home saved yet, so any stop could be home: send nothing
             done["left"] += 1
             continue
-        if any(close(place, stop, PRIVATE_M) for place in mine):
+        found = {}
+        at = at_private_place(stop, mine)
+        if at:
+            places, how = [], "home"
+            if not stop["place_id"]:             # a name I gave always wins
+                found = {"place_id": at["id"]}
+        elif any(close(place, stop, PRIVATE_M) for place in mine):
             places, how = [], "private"
         else:
             places, how = asked_before(stop, mine), "reused"
@@ -66,7 +83,7 @@ def run():
         candidates = nearest(places, stop["lat"], stop["lon"])
         if candidates:
             db.add_new("candidates", [as_row(stop["id"], place) for place in candidates])
-        db.change("stops", stop["id"], {"looked_up_at": datetime.now(timezone.utc).isoformat()})     # last, on purpose
+        db.change("stops", stop["id"], {**found, "looked_up_at": datetime.now(timezone.utc).isoformat()})     # last, on purpose
         done[how] += 1
     return done
 

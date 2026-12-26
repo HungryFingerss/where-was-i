@@ -16,13 +16,13 @@ METRE = 1 / 111_195
 
 def stop(number, metres, user=ME, status="closed"):
     return {"id": f"00000000-0000-0000-0000-{number:012}", "user_id": user, "lat": 10 + metres * METRE, "lon": 20.0,
-            "status": status, "looked_up_at": None, "start_time": number}
+            "status": status, "looked_up_at": None, "start_time": number, "place_id": None}
 
 
 class Job(unittest.TestCase):
     def setUp(self):
         self.stops, self.candidates, self.sent = [], {}, []
-        self.places = [{"user_id": user, "lat": 50.0, "lon": 20.0} for user in (ME, OTHER)]      # homes, far away
+        self.places = [{"id": "far", "user_id": user, "lat": 50.0, "lon": 20.0} for user in (ME, OTHER)]      # homes
         for target in (patch.object(db, "read_all", self.read_all), patch.object(db, "add_new", self.add_new),
                        patch.object(db, "change", self.change), patch.object(save_candidates, "ask_all", self.ask_all)):
             target.start()
@@ -54,25 +54,46 @@ class Job(unittest.TestCase):
         self.assertEqual((self.sent, len(self.candidates)), ([0], 1))
 
     def test_home_is_never_sent(self):
-        self.places = [{"user_id": ME, "lat": 10.0, "lon": 20.0}]
+        self.places = [{"id": "my home", "user_id": ME, "lat": 10.0, "lon": 20.0}]
         self.stops = [stop(1, 0), stop(2, 90), stop(3, 500)]
-        self.assertEqual(save_candidates.run(), {"private": 2, "reused": 0, "asked": 1, "left": 0})
+        self.assertEqual(save_candidates.run(), {"home": 1, "private": 1, "reused": 0, "asked": 1, "left": 0})
         self.assertEqual(self.sent, [500])
 
+    def test_next_door_is_not_home(self):
+        # Home, 28 m of GPS drift at home, a place 66 m away, and a place outside both circles.
+        self.places = [{"id": "my home", "user_id": ME, "lat": 10.0, "lon": 20.0}]
+        self.stops = [stop(1, 0), stop(2, 28), stop(3, 66), stop(4, 500)]
+        save_candidates.run()
+        self.assertEqual([row["place_id"] for row in self.stops], ["my home", "my home", None, None])
+        self.assertTrue(all(row["looked_up_at"] for row in self.stops))
+        self.assertEqual(self.sent, [500])
+
+    def test_a_name_i_gave_is_never_replaced_by_home(self):
+        self.places = [{"id": "my home", "user_id": ME, "lat": 10.0, "lon": 20.0}]
+        self.stops = [{**stop(1, 40), "place_id": "the shop downstairs"}]
+        save_candidates.run()
+        self.assertEqual(self.stops[0]["place_id"], "the shop downstairs")
+
+    def test_someone_elses_home_is_not_mine(self):
+        self.places += [{"id": "their home", "user_id": OTHER, "lat": 10.0, "lon": 20.0}]
+        self.stops = [stop(1, 0)]
+        save_candidates.run()
+        self.assertIsNone(self.stops[0]["place_id"])
+
     def test_nothing_is_sent_until_home_is_known(self):
-        self.places = [{"user_id": OTHER, "lat": 50.0, "lon": 20.0}]
+        self.places = [{"id": "far", "user_id": OTHER, "lat": 50.0, "lon": 20.0}]
         self.stops = [stop(1, 0), stop(2, 500, user=OTHER)]
-        self.assertEqual(save_candidates.run(), {"private": 0, "reused": 0, "asked": 1, "left": 1})
+        self.assertEqual(save_candidates.run(), {"home": 0, "private": 0, "reused": 0, "asked": 1, "left": 1})
         self.assertEqual(self.sent, [500])
 
     def test_a_stop_just_outside_the_private_circle_still_gets_asked_about(self):
-        self.places = [{"user_id": ME, "lat": 10.0, "lon": 20.0}]
+        self.places = [{"id": "my home", "user_id": ME, "lat": 10.0, "lon": 20.0}]
         self.stops = [stop(1, 95), stop(2, 105)]     # 10 m apart: the first was never asked, so there's nothing to reuse
-        self.assertEqual(save_candidates.run(), {"private": 1, "reused": 0, "asked": 1, "left": 0})
+        self.assertEqual(save_candidates.run(), {"home": 0, "private": 1, "reused": 0, "asked": 1, "left": 0})
 
     def test_the_same_spot_reuses_the_answer_with_its_own_distances(self):
         self.stops = [stop(1, 0), stop(2, 10)]
-        self.assertEqual(save_candidates.run(), {"private": 0, "reused": 1, "asked": 1, "left": 0})
+        self.assertEqual(save_candidates.run(), {"home": 0, "private": 0, "reused": 1, "asked": 1, "left": 0})
         self.assertEqual(sorted(row["distance_m"] for row in self.candidates.values()), [20, 30])
 
     def test_nothing_is_shared_between_users(self):
@@ -101,7 +122,7 @@ class Job(unittest.TestCase):
         self.stops = [stop(1, 0), stop(2, 500)]
         clock = iter([0, 0, 100, 100, 100])
         with patch.object(save_candidates.time, "monotonic", lambda: next(clock)):
-            self.assertEqual(save_candidates.run(), {"private": 0, "reused": 0, "asked": 1, "left": 1})
+            self.assertEqual(save_candidates.run(), {"home": 0, "private": 0, "reused": 0, "asked": 1, "left": 1})
 
 
 if __name__ == "__main__":
