@@ -68,6 +68,43 @@ class Server(unittest.TestCase):
         self.assertEqual(set(reply.json()["saved"]), {one["id"], two["id"]})
         self.assertEqual({row["user_id"] for row in self.table.values()}, {ME})
 
+    # talking to the agent
+    def ask(self, body, shown=None):
+        return self.phone.post("/ask", json=body, headers={"Authorization": f"Bearer {shown or token()}"})
+
+    def test_a_question_gets_the_agents_reply_for_the_user_in_the_token(self):
+        with patch.object(server.agent, "answer", lambda user_id, text: f"{user_id == ME} {text}"):
+            reply = self.ask({"text": "  where was I? "})
+        self.assertEqual((reply.status_code, reply.json()), (200, {"reply": "True where was I?"}))
+
+    def test_a_question_needs_a_ticket_and_words(self):
+        with patch.object(server.agent, "answer", lambda *_: self.fail("the agent was asked")):
+            self.assertEqual(self.phone.post("/ask", json={"text": "hi"}).status_code, 401)
+            self.assertEqual(self.ask({"text": "hi"}, token(FAKE)).status_code, 401)
+            for body in ({}, {"text": "   "}, {"text": "x" * 2001}, {"text": "hi", "user_id": OTHER}):
+                self.assertEqual(self.ask(body).status_code, 422, body)
+
+    def test_trouble_behind_the_agent_is_told_without_details(self):
+        for error in (db.DatabaseError("secret details"), server.ModelError("secret details")):
+            with patch.object(server.agent, "answer", side_effect=error):
+                reply = self.ask({"text": "hi"})
+            self.assertEqual(reply.status_code, 503)
+            self.assertNotIn("secret", reply.text)
+
+    def test_the_chat_so_far(self):
+        asked = []
+
+        def call(method, table, query, *_):
+            asked.append(query)
+            return [{"id": 9, "at": "2030-01-02T10:00:01+00:00", "kind": "reply", "content": "At home."},
+                    {"id": 6, "at": "2030-01-02T10:00:00+00:00", "kind": "user", "content": "where?"}], {}
+
+        with patch.object(db, "call", call):
+            reply = self.phone.get("/chat", headers={"Authorization": f"Bearer {token()}"})
+        self.assertEqual([(one["mine"], one["text"]) for one in reply.json()["messages"]], [(True, "where?"), (False, "At home.")])
+        self.assertEqual((asked[0]["user_id"], asked[0]["kind"]), (f"eq.{ME}", "in.(user,reply)"))
+        self.assertEqual(self.phone.get("/chat").status_code, 401)
+
     def test_a_retry_saves_nothing_twice_but_still_hears_got_it(self):
         one = point()
         first, again = self.send(one), self.send(one)

@@ -48,6 +48,13 @@ def read_after(user_id, message):
                                     "id": f"gt.{message}", "kind": "neq.summary", "order": "id"})
 
 
+def read_chat(user_id, most=100):
+    # What we said to each other, oldest first, for the screen. Only the newest messages, and nothing that went on behind them.
+    rows, _ = db.call("GET", "messages", {"select": "id,at,kind,content", "user_id": f"eq.{user_id}",
+                                          "kind": "in.(user,reply)", "order": "id.desc", "limit": most})
+    return [{"id": row["id"], "at": row["at"], "mine": row["kind"] == "user", "text": row["content"]} for row in reversed(rows)]
+
+
 def as_talk(rows):
     # The way the model wants to see it. Reasoning stays out: it was for that moment.
     answers = {row["call_id"]: row["content"] for row in rows if row["kind"] == "tool_result"}

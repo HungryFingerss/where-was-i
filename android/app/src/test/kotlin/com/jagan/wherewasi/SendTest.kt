@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.jagan.wherewasi.data.PhoneDatabase
 import com.jagan.wherewasi.data.Point
 import com.jagan.wherewasi.send.Account
+import com.jagan.wherewasi.send.Hub
 import com.jagan.wherewasi.send.LogIn
 import com.jagan.wherewasi.send.Sender
 import com.jagan.wherewasi.send.Sent
@@ -80,7 +81,7 @@ class SendTest {
         server.start()
         val address = server.url("/").toString().trimEnd('/')
         account = Account(http, address, "public-key", drawer) { clock }
-        sender = Sender(http, address, account, database.outbox())
+        sender = Sender(Hub(http, address, account), database.outbox())
     }
 
     @After fun close() { server.close(); database.close() }

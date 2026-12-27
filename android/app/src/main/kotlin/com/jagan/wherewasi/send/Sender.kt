@@ -2,10 +2,8 @@ package com.jagan.wherewasi.send
 
 import com.jagan.wherewasi.data.OutboxDao
 import com.jagan.wherewasi.data.Point
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
@@ -13,9 +11,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.time.Instant
 
@@ -27,9 +22,7 @@ sealed interface Sent {
 
 // Its one job: empty the outbox. A point leaves it only when the server has named that point as saved.
 class Sender(
-    private val http: OkHttpClient,
-    private val serverUrl: String,
-    private val account: Account,
+    private val hub: Hub,
     private val outbox: OutboxDao,
 ) {
     private val oneAtATime = Mutex()
@@ -48,12 +41,7 @@ class Sender(
             val batch = outbox.oldest(MOST)
             if (batch.isEmpty()) return Sent.Everything(total)
 
-            val ticket = account.ticket() ?: return Sent.LogInFirst
-            var answer = post(batch, ticket)
-            if (answer.code == 401) {           // the ticket was refused: swap it and try once more
-                val fresh = account.ticket(refused = ticket) ?: return Sent.LogInFirst
-                answer = post(batch, fresh)
-            }
+            val answer = hub.post("/points", Json.encodeToString(Batch(batch.map(::outgoing)))) ?: return Sent.LogInFirst
             when (answer.code) {
                 200 -> {
                     val safe = savedIds(answer.text).toSet()
@@ -72,18 +60,6 @@ class Sender(
                 else -> return Sent.TryLater("The server is busy (${answer.code})")
             }
         }
-    }
-
-    private class Answer(val code: Int, val text: String)
-
-    private suspend fun post(points: List<Point>, ticket: String): Answer = withContext(Dispatchers.IO) {
-        val body = Json.encodeToString(Batch(points.map(::outgoing)))
-        val request = Request.Builder()
-            .url("$serverUrl/points")
-            .header("Authorization", "Bearer $ticket")
-            .post(body.toRequestBody(Account.JSON_TYPE))
-            .build()
-        http.newCall(request).execute().use { Answer(it.code, it.body.string()) }
     }
 
     private fun savedIds(text: String): List<String> = try {

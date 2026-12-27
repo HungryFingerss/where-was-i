@@ -11,12 +11,16 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))      # so Vercel finds the files next to this one
+import agent
 import db
+import session_log
 from auth import BadToken, user_from
+from model import ModelError
 from save_candidates import run
 from save_stops import update_stops
 
 # The hub. /points: the phone sends points, hears back which ones are safely saved, and the stops are brought up to date.
+# /ask: the phone sends what I said, and gets the agent's reply. /chat: what we said before, to show when the app opens.
 # /jobs/nearby-places: Vercel calls it every 15 minutes (see vercel.json) to look up what is near new stops.
 #   python -m uvicorn server:app --app-dir src        (on the laptop, at http://127.0.0.1:8000)
 
@@ -83,6 +87,29 @@ def receive_points(batch: Batch, user_id: str = Depends(current_user)):
     except db.DatabaseError as error:
         print(f"stops not updated: {error}")
     return {"saved": [row["id"] for row in safe]}
+
+
+class Question(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    text: str = Field(min_length=1, max_length=2000)
+
+
+@app.post("/ask")
+def ask(question: Question, user_id: str = Depends(current_user)):
+    try:
+        return {"reply": agent.answer(user_id, question.text)}
+    except (db.DatabaseError, ModelError) as error:
+        print(error)
+        raise HTTPException(503, "the agent can't answer right now: try again later")
+
+
+@app.get("/chat")
+def chat(user_id: str = Depends(current_user)):
+    try:
+        return {"messages": session_log.read_chat(user_id)}
+    except db.DatabaseError as error:
+        print(error)
+        raise HTTPException(503, "the database is away: try again later")
 
 
 # Vercel shows the CRON_SECRET we set there. Without the right one, or if none is set, the job doesn't run.

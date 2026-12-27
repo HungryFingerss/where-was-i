@@ -85,6 +85,7 @@ last month?" This file is the design discussion and the decision log. Code comes
 | D36 | When does the loop give up? | 8 calls, like my harness / 5 / no limit | **5 calls to the model for one message, then an honest "I couldn't work this out"** | a normal question takes 2; the free key allows 100 a day; no guess is better than a guess | 2026-12-26 |
 | D37 | A tool to search old chats? | build it now / log first, decide later | **later.** Everything is logged from the first day; decide after a few days of real use | real chats will show what searching has to find | 2026-12-26 |
 | D38 | What about the turns that don't fit any more? | they are lost / send everything / a rolling summary | **a rolling summary, across sessions.** The last turns go word for word; whatever drops out, and every finished session, is folded into one short summary that is always the latest. A smaller model writes it, because it has its own allowance | a friend remembers what you told them. One call stays near 3,000 tokens: a question takes two calls, and Groq allows 8,000 tokens a minute | 2026-12-26 |
+| D39 | What does the app open on? | the recording screen with a chat button / the chat | **the chat, with a thin line on top that says how the recording is going.** Three lines at the top left open a menu; the recording and login screen is in there | I open the app to ask something, not to look at a point counter | 2026-12-26 |
 
 ## Notes behind the decisions
 

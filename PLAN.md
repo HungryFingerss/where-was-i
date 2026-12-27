@@ -175,7 +175,7 @@ map's scale, so they are rough.
 | 6. The session log (`src/session_log.py`, `sql/005_messages.sql`) | done 2026-12-26 |
 | 7. The loop (`src/agent.py`) | built 2026-12-26, tried with the real model and the real days, saving switched off |
 | 8. The rolling summary (`src/memory.py`, `sql/006_summaries.sql`) | done 2026-12-26 |
-| 9. Asking from the app (it sends the waiting points first, D13) | to do |
+| 9. Asking from the app: `/ask` and `/chat` on the server, the chat screen in `android/`. It sends the waiting points first (D13) | built 2026-12-26, to be tried on the phone. Vercel needs `groq_key` |
 | 10. Searching old chats: words (BM25) and meaning (embeddings) | decide after a few days of real use (D37) |
 | 11. Traces, then evals that read them | to do |
 

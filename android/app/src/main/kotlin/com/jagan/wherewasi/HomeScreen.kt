@@ -12,21 +12,25 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,7 +43,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-// Only draws what it is given. Coordinates are never shown.
+// Recording, sending and the login. Only draws what it is given. Coordinates are never shown.
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     state: HomeState,
@@ -48,14 +53,23 @@ fun HomeScreen(
     onLogIn: (String, String) -> Unit,
     onSend: () -> Unit,
     onLogOut: () -> Unit,
+    onBack: () -> Unit,
 ) {
-    Scaffold(modifier = Modifier.fillMaxSize()) { edges ->
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Recording") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), contentDescription = "Back to the chat") }
+                },
+            )
+        },
+    ) { edges ->
         Column(
             modifier = Modifier.fillMaxSize().padding(edges).imePadding()
                 .verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Where Was I", style = MaterialTheme.typography.headlineLarge)
             Text(if (state.recording) "Recording" else "Not recording", style = MaterialTheme.typography.titleLarge)
             Text("Points saved: ${state.count}")
             if (state.latest != null) Text("Last point: ${describe(state.latest)}")
@@ -131,12 +145,12 @@ private val example = HomeState(
 @Preview(showBackground = true)
 @Composable
 fun LoggedOutPreview() {
-    WhereWasITheme { HomeScreen(example, {}, {}, { _, _ -> }, {}, {}) }
+    WhereWasITheme { HomeScreen(example, {}, {}, { _, _ -> }, {}, {}, {}) }
 }
 
 @Preview(showBackground = true)
 @Composable
 fun LoggedInPreview() {
     val state = example.copy(loggedIn = true, waiting = 0, message = "Sent 14 points")
-    WhereWasITheme { HomeScreen(state, {}, {}, { _, _ -> }, {}, {}) }
+    WhereWasITheme { HomeScreen(state, {}, {}, { _, _ -> }, {}, {}, {}) }
 }

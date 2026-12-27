@@ -2,9 +2,11 @@ package com.jagan.wherewasi
 
 import android.app.Application
 import androidx.room.Room
+import com.jagan.wherewasi.chat.Chat
 import com.jagan.wherewasi.data.PhoneDatabase
 import com.jagan.wherewasi.send.Account
 import com.jagan.wherewasi.send.AutoSend
+import com.jagan.wherewasi.send.Hub
 import com.jagan.wherewasi.send.LockedTokenStore
 import com.jagan.wherewasi.send.Sender
 import kotlinx.coroutines.CoroutineScope
@@ -22,7 +24,7 @@ class WhereWasIApp : Application() {
     }
 
     private val http by lazy {
-        // The server also updates the stops before it answers, so give it time.
+        // The server updates the stops, or thinks, before it answers. So give it time.
         OkHttpClient.Builder().readTimeout(60, TimeUnit.SECONDS).build()
     }
 
@@ -30,7 +32,11 @@ class WhereWasIApp : Application() {
         Account(http, BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY, LockedTokenStore(this))
     }
 
-    val sender by lazy { Sender(http, BuildConfig.SERVER_URL, account, database.outbox()) }
+    private val hub by lazy { Hub(http, BuildConfig.SERVER_URL, account) }
+
+    val sender by lazy { Sender(hub, database.outbox()) }
+
+    val chat by lazy { Chat(hub) }
 
     override fun onCreate() {
         super.onCreate()

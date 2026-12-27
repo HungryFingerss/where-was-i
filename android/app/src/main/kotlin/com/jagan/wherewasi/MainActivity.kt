@@ -14,12 +14,15 @@ import androidx.activity.result.contract.ActivityResultContracts.RequestMultiple
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jagan.wherewasi.chat.ChatScreen
+import com.jagan.wherewasi.chat.ChatViewModel
 import com.jagan.wherewasi.record.RecorderService
 import com.jagan.wherewasi.ui.theme.WhereWasITheme
 
-// Opens the one screen, and asks for permission before the recorder starts.
+// Opens the app, and asks for permission before the recorder starts.
 class MainActivity : ComponentActivity() {
     private val home: HomeViewModel by viewModels()
+    private val chat: ChatViewModel by viewModels()
 
     private val askPermission = registerForActivityResult(RequestMultiplePermissions()) { startRecording() }
 
@@ -27,10 +30,17 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val state by home.state.collectAsStateWithLifecycle()
+            val homeState by home.state.collectAsStateWithLifecycle()
+            val chatState by chat.state.collectAsStateWithLifecycle()
             WhereWasITheme {
-                HomeScreen(
-                    state, ::askThenStart, { RecorderService.stop(this) }, home::logIn, home::sendNow, home::logOut,
+                Screens(
+                    chat = { menu, status -> ChatScreen(homeState, chatState, menu, status, chat::type, chat::send) },
+                    recording = { back ->
+                        HomeScreen(
+                            homeState, ::askThenStart, { RecorderService.stop(this) }, home::logIn, home::sendNow,
+                            home::logOut, back,
+                        )
+                    },
                 )
             }
         }
