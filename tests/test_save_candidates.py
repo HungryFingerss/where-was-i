@@ -16,7 +16,7 @@ METRE = 1 / 111_195
 
 def stop(number, metres, user=ME, status="closed"):
     return {"id": f"00000000-0000-0000-0000-{number:012}", "user_id": user, "lat": 10 + metres * METRE, "lon": 20.0,
-            "status": status, "looked_up_at": None, "start_time": number, "place_id": None}
+            "status": status, "looked_up_at": None, "start_time": number, "place_id": None, "street": None}
 
 
 class Job(unittest.TestCase):
@@ -24,7 +24,8 @@ class Job(unittest.TestCase):
         self.stops, self.candidates, self.sent = [], {}, []
         self.places = [{"id": "far", "user_id": user, "lat": 50.0, "lon": 20.0} for user in (ME, OTHER)]      # homes
         for target in (patch.object(db, "read_all", self.read_all), patch.object(db, "add_new", self.add_new),
-                       patch.object(db, "change", self.change), patch.object(save_candidates, "ask_all", self.ask_all)):
+                       patch.object(db, "change", self.change), patch.object(save_candidates, "ask_all", self.ask_all),
+                       patch.object(save_candidates, "ask_street", lambda *_: "Mill Road, Green Park")):
             target.start()
             self.addCleanup(target.stop)
 
@@ -35,7 +36,7 @@ class Job(unittest.TestCase):
             return [row for row in self.candidates.values() if f"eq.{row['stop_id']}" == query["stop_id"]]
         if query["looked_up_at"] == "is.null":
             return [row for row in self.stops if row["status"] == "closed" and row["looked_up_at"] is None]
-        return [row for row in self.stops if row["looked_up_at"] and f"eq.{row['user_id']}" == query["user_id"]]
+        return [row for row in self.stops if row["looked_up_at"] and row["street"] is not None and f"eq.{row['user_id']}" == query["user_id"]]
 
     def add_new(self, _, rows):
         self.candidates.update({row["id"]: row for row in rows if row["id"] not in self.candidates})
@@ -95,6 +96,22 @@ class Job(unittest.TestCase):
         self.stops = [stop(1, 0), stop(2, 10)]
         self.assertEqual(save_candidates.run(), {"home": 0, "private": 0, "reused": 1, "asked": 1, "left": 0})
         self.assertEqual(sorted(row["distance_m"] for row in self.candidates.values()), [20, 30])
+
+    def test_the_street_is_saved_and_reused_but_never_asked_near_home(self):
+        self.places = [{"id": "my home", "user_id": ME, "lat": 10.0, "lon": 20.0}]
+        self.stops = [stop(1, 0), stop(2, 90), stop(3, 500), stop(4, 510)]
+        save_candidates.run()
+        self.assertEqual([row["street"] for row in self.stops], [None, None, "Mill Road, Green Park", "Mill Road, Green Park"])
+        self.assertEqual(self.sent, [500])
+
+    def test_a_spot_without_a_street_is_still_reused(self):
+        self.stops = [stop(1, 0), stop(2, 10)]
+        with patch.object(save_candidates, "ask_street", lambda *_: ""):
+            self.assertEqual(save_candidates.run()["reused"], 1)
+
+    def test_an_old_stop_from_before_streets_is_not_reused(self):
+        self.stops = [{**stop(1, 0), "looked_up_at": "long ago"}, stop(2, 10)]
+        self.assertEqual(save_candidates.run()["asked"], 1)
 
     def test_nothing_is_shared_between_users(self):
         self.stops = [stop(1, 0), stop(2, 5, user=OTHER)]

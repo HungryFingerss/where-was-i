@@ -72,6 +72,12 @@ class Day(unittest.TestCase):
         self.assertIn("a place with no name yet (stop 2), about 500 m from home, GPS accurate to about 9 m", answer)
         self.assertIn("Only guesses from the map, nearest first: Tall Tree (12 m away); Red Shop (60 m away)", answer)
 
+    def test_the_street_comes_before_the_distance(self):
+        self.stops[1].update(street="Mill Road, Green Park", lat=10 + 1283 * METRE)
+        self.guesses = {}
+        self.assertIn("(stop 2), near Mill Road, Green Park, about 1.3 km from home, GPS accurate to about 9 m. "
+                      "The map has no guess for what it is", self.ask("2030-01-02 10:30"))
+
     def test_a_place_i_named_before_is_a_guess_too(self):
         self.places = [HOME, CAFE]
         self.assertIn("Tall Tree (12 m away); Blue Door, which you named before (20 m away)", self.ask("2030-01-02 10:30"))

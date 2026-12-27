@@ -85,6 +85,8 @@ def how_long(start, end):
 
 
 def metres(number):
+    if number >= 1000:
+        return f"{number / 1000:.1f} km"
     return f"{round(number, -1):.0f} m" if number >= 50 else f"{number:.0f} m"
 
 
@@ -101,6 +103,8 @@ def where(stop, places):
         return distance_m(place["lat"], place["lon"], stop["lat"], stop["lon"])
 
     known = [f"a place with no name yet (stop {stop['number']})"]
+    if stop.get("street"):
+        known.append(f"near {stop['street']}")
     homes = [f"about {metres(away(place))} from {place['name']}" for place in places if place["private"]]
     known += homes[:1]
     if stop.get("accuracy_m"):
@@ -111,7 +115,7 @@ def where(stop, places):
     if guesses:
         unsure = ("Only guesses from the map, nearest first: " + "; ".join(f"{name} ({metres(far)} away)" for far, name in guesses[:10]))
     elif stop["looked_up_at"]:
-        unsure = "There are no guesses for what it is"
+        unsure = "The map has no guess for what it is"
     else:
         unsure = "The map hasn't been asked about it yet"
     return f"{', '.join(known)}. {unsure}"

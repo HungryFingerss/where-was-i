@@ -5,9 +5,9 @@ from datetime import datetime, timezone
 
 import db
 from geo import distance_m
-from names import SAME_SPOT_M, TooSlow, ask_all, nearest
+from names import SAME_SPOT_M, TooSlow, ask_all, ask_street, nearest
 
-# The 15-minute job: for each finished stop the map hasn't been asked about, save the places nearby.
+# The 15-minute job: for each finished stop the map hasn't been asked about, save the street and the places nearby.
 #   python src/save_candidates.py
 # Running it again, or twice at once, does no harm. A stop near a private place (home) is never sent to the map.
 
@@ -39,13 +39,15 @@ def as_row(stop_id, place):
 
 
 def asked_before(stop, private):
-    # What the map said about an earlier stop of mine at the same spot. None = never asked.
-    earlier = db.read_all("stops", {"select": "id,lat,lon", "user_id": f"eq.{stop['user_id']}",
-                                    "looked_up_at": "not.is.null", "order": "start_time"})
+    # What the map said about an earlier stop of mine at the same spot: (places, street). None = never asked.
+    # A stop without a street is from before I asked for streets (D40), so it doesn't count.
+    earlier = db.read_all("stops", {"select": "id,lat,lon,street", "user_id": f"eq.{stop['user_id']}",
+                                    "looked_up_at": "not.is.null", "street": "not.is.null", "order": "start_time"})
     for other in earlier:
         if close(other, stop, SAME_SPOT_M) and not any(close(place, other, PRIVATE_M) for place in private):
-            return db.read_all("candidates", {"select": "name,lat,lon,source_id", "stop_id": f"eq.{other['id']}",
-                                              "lat": "not.is.null", "order": "id"})
+            places = db.read_all("candidates", {"select": "name,lat,lon,source_id", "stop_id": f"eq.{other['id']}",
+                                                "lat": "not.is.null", "order": "id"})
+            return places, other["street"]
     return None
 
 
@@ -63,23 +65,27 @@ def run():
         found = {}
         at = at_private_place(stop, mine)
         if at:
-            places, how = [], "home"
+            answer, how = ([], None), "home"
             if not stop["place_id"]:             # a name I gave always wins
                 found = {"place_id": at["id"]}
         elif any(close(place, stop, PRIVATE_M) for place in mine):
-            places, how = [], "private"
+            answer, how = ([], None), "private"
         else:
-            places, how = asked_before(stop, mine), "reused"
-        if places is None:
+            answer, how = asked_before(stop, mine), "reused"
+        if answer is None:
             if started + ONE_RUN - time.monotonic() < ONE_LOOKUP:
                 done["left"] += len(waiting) - number
                 break
             try:
-                places, how = ask_all(stop["lat"], stop["lon"], started + ONE_RUN), "asked"
+                street = ask_street(stop["lat"], stop["lon"])
+                answer, how = (ask_all(stop["lat"], stop["lon"], started + ONE_RUN), street), "asked"
             except (TooSlow, OSError) as error:  # the map is slow or away: this stop stays waiting for the next run
                 print(f"the map didn't answer: {str(error) or 'too slow'}")
                 done["left"] += len(waiting) - number
                 break
+        places, street = answer
+        if street is not None:                   # "" = asked, and the map knows no street here
+            found["street"] = street
         candidates = nearest(places, stop["lat"], stop["lon"])
         if candidates:
             db.add_new("candidates", [as_row(stop["id"], place) for place in candidates])
