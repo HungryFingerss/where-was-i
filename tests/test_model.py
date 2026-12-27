@@ -54,7 +54,7 @@ class Model(unittest.TestCase):
     def test_a_tool_call_is_reported_and_can_go_back_into_the_talk(self):
         reply = self.ask(Answer(tool_call('{"day": "today"}')), tools=[{"type": "function"}])
         self.assertEqual(reply.calls, [model.Call("c1", "look", {"day": "today"})])
-        self.assertEqual(set(reply.message), {"role", "content", "tool_calls"})
+        self.assertEqual(set(reply.message), {"role", "content", "tool_calls", "reasoning"})
         self.assertEqual(reply.reasoning, "hm")
         self.assertEqual(json.loads(self.sent[0].data)["tools"], [{"type": "function"}])
 

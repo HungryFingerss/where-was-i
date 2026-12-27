@@ -90,6 +90,14 @@ class Loop(unittest.TestCase):
     def test_an_empty_reply_is_not_an_answer(self):
         self.assertEqual(self.say("where?", says("  ")), agent.NOT_WORKED_OUT)
 
+    def test_an_answer_written_twice_is_shown_once(self):
+        answer = "On Saturday the 26th at 5 pm you were at a place I don't have a name for yet, stop 16."
+        for text in (answer + answer, f"{answer}\n\n{answer}", answer * 3, answer * 4, answer):
+            self.assertEqual(self.say("where?", says(text)), answer)
+        self.assertEqual(self.rows[-1]["content"], answer)
+        for text in ("no no", "Ha ha ha!", "You were at home. You were at home at 7 pm too."):       # not everything said twice
+            self.assertEqual(self.say("where?", says(text)), text)
+
     def test_a_busy_model_loses_nothing(self):
         self.assertEqual(self.say("where?", model.ModelBusy("over the limit", 400)), agent.BUSY)
         self.assertEqual(self.kinds(), ["user", "reply"])

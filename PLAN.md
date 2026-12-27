@@ -175,7 +175,7 @@ map's scale, so they are rough.
 | 6. The session log (`src/session_log.py`, `sql/005_messages.sql`) | done 2026-12-26 |
 | 7. The loop (`src/agent.py`) | built 2026-12-26, tried with the real model and the real days, saving switched off |
 | 8. The rolling summary (`src/memory.py`, `sql/006_summaries.sql`) | done 2026-12-26 |
-| 9. Asking from the app: `/ask` and `/chat` on the server, the chat screen in `android/`. It sends the waiting points first (D13) | built 2026-12-26, to be tried on the phone. Vercel needs `groq_key` |
+| 9. Asking from the app: `/ask` and `/chat` on the server, the chat screen in `android/`. It sends the waiting points first (D13) | done 2026-12-27: the first real questions, from the phone |
 | 10. Searching old chats: words (BM25) and meaning (embeddings) | decide after a few days of real use (D37) |
 | 11. Traces, then evals that read them | to do |
 
@@ -190,4 +190,6 @@ map's scale, so they are rough.
 - Say everything in full: the model read "Tall Tree (12 m)" as a tree 12 metres high. Now it says "12 m away".
 - The free key allows 8,000 tokens a minute. Six quick questions in a row went over it; the agent then says it is busy.
 - Tell it when NOT to use a tool. "I miss the place I grew up in" got "On Saturday the 19th it isn't known where you were".
+- The model answered a question twice in one reply, every time. It has to get its own reasoning back together with the
+  tool's answer (`src/model.py`).
 - A tool's answer without a date made the model invent one. Every answer of ours says its date.

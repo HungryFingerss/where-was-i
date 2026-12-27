@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timedelta, timezone
 
 import memory
@@ -96,7 +97,7 @@ def think(user_id, talk, asked, log, session, turn, now):
             if thought:
                 log("reasoning", thought, model=model.MODEL)
         if not reply.calls:
-            said = reply.text.strip() or NOT_WORKED_OUT
+            said = once(reply.text) or NOT_WORKED_OUT
             log("reply", said, **used)
             return said
 
@@ -113,6 +114,13 @@ def think(user_id, talk, asked, log, session, turn, now):
             talk.append({"role": "tool", "tool_call_id": call.id, "content": text})
     log("reply", NOT_WORKED_OUT)
     return NOT_WORKED_OUT
+
+
+def once(text):
+    # A safety net: if the model writes its whole answer twice in a row, once is enough.
+    text = text.strip()
+    twice = re.fullmatch(r"(.{20,}?)(?:\s*\1)+", text, re.DOTALL)
+    return twice[1] if twice else text
 
 
 def run(user_id, call, asked, now):

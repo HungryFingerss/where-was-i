@@ -41,7 +41,7 @@ class Reply(NamedTuple):
     message: dict                                # the reply as it has to go back into the conversation
     tokens: int
     limits: dict                                 # what the company says is left of our allowance
-    reasoning: str = ""                          # what it thought first: for our log, never sent back
+    reasoning: str = ""                          # what it thought first, for our log
 
 
 def ask(messages, tools=None, which=None):
@@ -89,6 +89,10 @@ def read(answer, headers):
     message = {"role": "assistant", "content": said.get("content") or ""}
     if said.get("tool_calls"):
         message["tool_calls"] = said["tool_calls"]
+        # It has to see its own thinking again when the tool's answer comes back. Without it, it lost its place and wrote
+        # the same answer twice. Only until this question is answered: older thinking isn't sent again (session_log.py).
+        if said.get("reasoning"):
+            message["reasoning"] = said["reasoning"]
     calls = [Call(call["id"], call["function"]["name"], arguments(call["function"]["arguments"]))
              for call in said.get("tool_calls") or []]
     limits = {name.lower().removeprefix("x-ratelimit-"): value for name, value in headers.items()
