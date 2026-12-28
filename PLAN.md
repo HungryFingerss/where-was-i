@@ -176,9 +176,9 @@ map's scale, so they are rough.
 | 7. The loop (`src/agent.py`) | built 2026-12-26, tried with the real model and the real days, saving switched off |
 | 8. The rolling summary (`src/memory.py`, `sql/006_summaries.sql`) | done 2026-12-26 |
 | 9. Asking from the app: `/ask` and `/chat` on the server, the chat screen in `android/`. It sends the waiting points first (D13) | done 2026-12-27: the first real questions, from the phone |
-| 10. Streets and more kinds of places, so a stop without a name can still be recognised (D40). `sql/007_street.sql` first | built 2026-12-27, not live yet |
-| 10. Searching old chats: words (BM25) and meaning (embeddings) | decide after a few days of real use (D37) |
-| 11. Traces, then evals that read them | to do |
+| 10. Streets and more kinds of places, so a stop without a name can still be recognised (D40). `sql/007_street.sql` first | live 2026-12-27: the job filled in the last three older stops by itself, and the first place got its name on 2026-12-28 |
+| 11. Searching old chats: words (BM25) and meaning (embeddings) | decide after a few days of real use (D37) |
+| 12. Traces, then evals that read them | to do |
 
 - **For the loop:** the model needs a calendar of the last days in its instructions, and one line saying when "last night"
   was and which date its midnight has. Without that line it put "last night around 12" a whole day too early, and nothing
