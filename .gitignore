@@ -4,6 +4,9 @@
 # secrets
 .env
 
+# the app's Firebase settings: not secret, but this repo is public
+google-services.json
+
 # Python
 __pycache__/
 *.pyc

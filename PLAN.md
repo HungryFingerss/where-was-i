@@ -194,3 +194,20 @@ map's scale, so they are rough.
 - The model answered a question twice in one reply, every time. It has to get its own reasoning back together with the
   tool's answer (`src/model.py`).
 - A tool's answer without a date made the model invent one. Every answer of ours says its date.
+
+---
+
+# Brick 8: the agent asks first (started 2026-12-28)
+
+**Its one job:** ask me about a stop without a name while I still remember it, with a push notification (D43). Built
+together, one piece at a time, before the place tool (D41, D42).
+
+| piece | status |
+|---|---|
+| 1. A Firebase project, and the app registered in it | done 2026-12-29 |
+| 2. The app gets its ID from Google, and shows a test message sent from Firebase's own page | done 2026-12-29: it arrived with the app in the background, and with the app open |
+| 3. The app gives that ID to our server, which saves it | to do |
+| 4. Our server sends a message through Google | to do |
+| 5. When to ask, and about which stop | to do |
+| 6. Tapping the notification opens the chat with the question in it | to do |
+| 7. One week of real use, then decide what to change | to do |

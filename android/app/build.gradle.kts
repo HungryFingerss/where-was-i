@@ -4,6 +4,8 @@ plugins {
   alias(libs.plugins.kotlin.serialization)
   alias(libs.plugins.ksp)
   alias(libs.plugins.room)
+  // Reads google-services.json, so the app knows which Firebase project it belongs to.
+  alias(libs.plugins.google.services)
 }
 
 // The addresses come from the project's .env, by name. The server's secret key is in there too, and must never be in the
@@ -92,6 +94,10 @@ dependencies {
   implementation(libs.kotlinx.serialization.json)
   implementation(libs.androidx.lifecycle.viewmodel.ktx)
   implementation(libs.androidx.work.runtime)
+
+  // Messages from the server, delivered by Google (Firebase Cloud Messaging)
+  implementation(platform(libs.firebase.bom))
+  implementation(libs.firebase.messaging)
 
   testImplementation(libs.junit)
   testImplementation(libs.okhttp.mockwebserver)

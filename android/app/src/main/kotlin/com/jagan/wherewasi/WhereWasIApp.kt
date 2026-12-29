@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.room.Room
 import com.jagan.wherewasi.chat.Chat
 import com.jagan.wherewasi.data.PhoneDatabase
+import com.jagan.wherewasi.push.PushAddress
+import com.jagan.wherewasi.push.Questions
 import com.jagan.wherewasi.send.Account
 import com.jagan.wherewasi.send.AutoSend
 import com.jagan.wherewasi.send.Hub
@@ -16,7 +18,7 @@ import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
 // Things the whole app shares. They live as long as the app does.
-class WhereWasIApp : Application() {
+open class WhereWasIApp : Application() {         // open: a test adds its own WorkManager to it
     val database by lazy {
         Room.databaseBuilder(this, PhoneDatabase::class.java, "where-was-i.db")
             .addMigrations(PhoneDatabase.ADD_OUTBOX)
@@ -38,9 +40,12 @@ class WhereWasIApp : Application() {
 
     val chat by lazy { Chat(hub) }
 
+    val pushAddress by lazy { PushAddress(this) }
+
     override fun onCreate() {
         super.onCreate()
         AutoSend.everyFifteenMinutes(this)
+        Questions.makeChannel(this)
     }
 
     // Saving runs here, so stopping the recorder can't cancel a point that is half saved.

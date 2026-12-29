@@ -87,6 +87,9 @@ last month?" This file is the design discussion and the decision log. Code comes
 | D38 | What about the turns that don't fit any more? | they are lost / send everything / a rolling summary | **a rolling summary, across sessions.** The last turns go word for word; whatever drops out, and every finished session, is folded into one short summary that is always the latest. A smaller model writes it, because it has its own allowance | a friend remembers what you told them. One call stays near 3,000 tokens: a question takes two calls, and Groq allows 8,000 tokens a minute | 2026-12-26 |
 | D39 | What does the app open on? | the recording screen with a chat button / the chat | **the chat, with a thin line on top that says how the recording is going.** Three lines at the top left open a menu; the recording and login screen is in there | I open the app to ask something, not to look at a point counter | 2026-12-26 |
 | D40 | What does the agent say about a stop without a name when the map has no guess? | only the stop number / the street and area | **the street and area, saved for every stop that isn't near home, then the guesses, then the question what it was.** The map is also asked for more kinds (offices, playgrounds, sports grounds, stations...), a few kinds count without a name ("a playground"), and a big park counts if I was inside its outline | a stop number means nothing to me, a street does. The map knows streets almost everywhere, but shops only here and there. Cost: about 90 requests, 1.5 to 2.5 minutes, per new spot | 2026-12-27 |
+| D41 | How does the agent answer questions about a place, like "how many times did I go there"? | one tool for a place / one small tool per question / a place name added to find stops | **one new tool for a place.** It gives back everything together: how many visits, the last one, the time spent, the list. Code does the counting. Time questions stay with find stops | all questions about a place belong together | 2026-12-28 |
+| D42 | What if no stop has that name yet? | search the map's guesses for the name / ask for one visit I'm sure of | **ask me when I was last there.** That visit gives the spot, and code looks for my other stops at the same spot. They are shown to me as a strong guess, and I confirm before they get the name. The map's guesses are only a hint, for when I can't remember a visit | the map can miss the place, so a count from its guesses can't be honest. The real answer has to come from me | 2026-12-28 |
+| D43 | How do places get names, when I forget to name them? | wait until I ask / one round-up in the evening / the agent asks me first, per stop | **the agent asks first, with a push notification, like a friend would.** Two moments: while I'm still there, after two heartbeats (about 18 to 20 minutes), or after I leave a shorter stop. It shows the guesses it has. At most one question per stop, and never for home or a place that already has a name. **A one-week trial**, because it may be about 10 a day; if it's annoying, we change it | I often don't name places, and right after a visit I still know the answer | 2026-12-28 |
 
 ## Notes behind the decisions
 
@@ -260,6 +263,18 @@ Notes on D7 (place names):
 - The safety version.
 - **Routes, after v1:** "Which street did I take to get there?" The raw points already hold it, so nothing extra needs
   saving now.
+
+## The place tool, still open (nothing is built yet)
+- How close is "the same spot"? About 50 m was suggested, because the dot drifts up to 42 m indoors. A shop next door can
+  get in, so I confirm the list.
+- Today naming changes one visit only (D27). Naming several visits after one yes would be new.
+
+## The agent asks first, still open (nothing is built yet)
+- Built together, step by step: Jagan wants to understand every part of push notifications.
+- Street and guesses are looked up only after a stop is over. To show guesses while I'm still there, that lookup has to
+  happen earlier.
+- The phone sends in batches, so a question can come up to about 15 minutes late.
+- Which name counts as "already named" when a new stop is close to a named place? Same question as "the same spot" above.
 
 ## Open questions (next, in order)
 

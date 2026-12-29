@@ -23,6 +23,7 @@ data class HomeState(
     val loggedIn: Boolean? = null,      // null: not looked yet
     val busy: Boolean = false,
     val message: String? = null,
+    val pushId: String? = null,         // null: Google hasn't given one yet
 )
 
 // Gathers what the screen shows, and does what its buttons ask.
@@ -33,9 +34,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val points = combine(
         app.database.points().count(), app.database.points().latest(),
-        app.database.outbox().waiting(), app.database.outbox().refused(),
-    ) { count, latest, waiting, refused ->
-        HomeState(count = count, latest = latest, waiting = waiting, refused = refused)
+        app.database.outbox().waiting(), app.database.outbox().refused(), app.pushAddress.id,
+    ) { count, latest, waiting, refused, pushId ->
+        HomeState(count = count, latest = latest, waiting = waiting, refused = refused, pushId = pushId)
     }
 
     val state = combine(points, RecorderService.isRecording, app.account.loggedIn, busy, message) {

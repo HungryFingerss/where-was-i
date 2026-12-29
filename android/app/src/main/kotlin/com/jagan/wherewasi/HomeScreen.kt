@@ -1,5 +1,6 @@
 package com.jagan.wherewasi
 
+import android.content.ClipData
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,9 +28,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
@@ -39,6 +43,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jagan.wherewasi.data.Point
 import com.jagan.wherewasi.ui.theme.WhereWasITheme
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -91,8 +96,22 @@ fun HomeScreen(
                 null -> {}
             }
             if (state.message != null) Text(state.message, color = MaterialTheme.colorScheme.primary)
+
+            HorizontalDivider()
+            NotificationId(state.pushId)
         }
     }
+}
+
+// Only for testing: paste it on Firebase's page to send a message to this phone.
+@Composable
+private fun NotificationId(id: String?) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    Text(if (id == null) "Notifications: waiting for an ID from Google" else "Notifications: ready")
+    if (id != null) OutlinedButton(onClick = {
+        scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Notification ID", id))) }
+    }) { Text("Copy the ID") }
 }
 
 // Asks first, so a slip of the thumb can't log me out.
@@ -151,6 +170,6 @@ fun LoggedOutPreview() {
 @Preview(showBackground = true)
 @Composable
 fun LoggedInPreview() {
-    val state = example.copy(loggedIn = true, waiting = 0, message = "Sent 14 points")
+    val state = example.copy(loggedIn = true, waiting = 0, message = "Sent 14 points", pushId = "made-up")
     WhereWasITheme { HomeScreen(state, {}, {}, { _, _ -> }, {}, {}, {}) }
 }

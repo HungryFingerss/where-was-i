@@ -33,6 +33,20 @@
             android:name=".record.RecorderService"
             android:exported="false"
             android:foregroundServiceType="location" />
+
+        <!-- Google wakes this one up: with the app's ID, and with a message. -->
+        <service
+            android:name=".push.PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <!-- The new kind of ID. Without this line the app gets a registration token, which Google is retiring. -->
+        <meta-data android:name="firebase_messaging_installation_id_enabled" android:value="true" />
+        <!-- For a message that comes while the app is closed, because Android draws that one itself. -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="questions" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_recording" />
     </application>
 
 </manifest>
