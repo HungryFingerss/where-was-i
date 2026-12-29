@@ -206,8 +206,8 @@ together, one piece at a time, before the place tool (D41, D42).
 |---|---|
 | 1. A Firebase project, and the app registered in it | done 2026-12-29 |
 | 2. The app gets its ID from Google, and shows a test message sent from Firebase's own page | done 2026-12-29: it arrived with the app in the background, and with the app open |
-| 3. The app gives that ID to our server, which saves it | to do |
-| 4. Our server sends a message through Google | to do |
+| 3. The app gives that ID to our server, which saves it (`sql/008_phones.sql`, `src/phones.py`, `AddressBook.kt`) | built 2026-12-29, not live yet |
+| 4. Our server sends a message through Google. After a logout without internet the server still thinks the phone is logged in, so the app has to check its login before it shows a question | to do |
 | 5. When to ask, and about which stop | to do |
 | 6. Tapping the notification opens the chat with the question in it | to do |
 | 7. One week of real use, then decide what to change | to do |

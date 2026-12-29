@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.room.Room
 import com.jagan.wherewasi.chat.Chat
 import com.jagan.wherewasi.data.PhoneDatabase
+import com.jagan.wherewasi.push.AddressBook
 import com.jagan.wherewasi.push.PushAddress
 import com.jagan.wherewasi.push.Questions
 import com.jagan.wherewasi.send.Account
@@ -41,6 +42,8 @@ open class WhereWasIApp : Application() {         // open: a test adds its own W
     val chat by lazy { Chat(hub) }
 
     val pushAddress by lazy { PushAddress(this) }
+
+    val addressBook by lazy { AddressBook(hub, pushAddress) }
 
     override fun onCreate() {
         super.onCreate()

@@ -53,6 +53,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun logIn(email: String, password: String) = whileBusy {
         when (app.account.logIn(email.trim(), password)) {
             LogIn.OK -> {
+                app.pushAddress.nobodyTold()
                 AutoSend.soon(app)      // whatever waited for a login can go now
                 "Logged in"
             }
@@ -62,7 +63,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun logOut() = whileBusy {
-        app.account.logOut()
+        app.addressBook.leave { app.account.logOut() }
         "Logged out. Points still waiting stay on this phone"
     }
 

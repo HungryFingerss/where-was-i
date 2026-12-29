@@ -13,6 +13,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 sys.path.insert(0, str(Path(__file__).resolve().parent))      # so Vercel finds the files next to this one
 import agent
 import db
+import phones
 import session_log
 from auth import BadToken, user_from
 from model import ModelError
@@ -21,6 +22,7 @@ from save_stops import update_stops
 
 # The hub. /points: the phone sends points, hears back which ones are safely saved, and the stops are brought up to date.
 # /ask: the phone sends what I said, and gets the agent's reply. /chat: what we said before, to show when the app opens.
+# /phone: the phone says where Google can reach it, or that I logged out.
 # /jobs/nearby-places: Vercel calls it every 15 minutes (see vercel.json) to look up what is near new stops.
 #   python -m uvicorn server:app --app-dir src        (on the laptop, at http://127.0.0.1:8000)
 
@@ -110,6 +112,37 @@ def chat(user_id: str = Depends(current_user)):
     except db.DatabaseError as error:
         print(error)
         raise HTTPException(503, "the database is away: try again later")
+
+
+class Phone(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: UUID                                     # made by our app
+    google_id: str = Field(pattern=r"^[A-Za-z0-9_-]{10,200}$")
+
+
+@app.post("/phone")
+def phone_seen(phone: Phone, user_id: str = Depends(current_user)):
+    try:
+        phones.seen(user_id, str(phone.id), phone.google_id)
+    except db.DatabaseError as error:
+        print(error)
+        raise HTTPException(503, "couldn't save: try again later")
+    return {"saved": True}
+
+
+class PhoneOff(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: UUID
+
+
+@app.post("/phone/off")
+def phone_off(phone: PhoneOff, user_id: str = Depends(current_user)):
+    try:
+        phones.logged_out(user_id, str(phone.id))
+    except db.DatabaseError as error:
+        print(error)
+        raise HTTPException(503, "couldn't save: try again later")
+    return {"saved": True}
 
 
 # Vercel shows the CRON_SECRET we set there. Without the right one, or if none is set, the job doesn't run.

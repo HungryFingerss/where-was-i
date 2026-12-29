@@ -68,6 +68,32 @@ class Server(unittest.TestCase):
         self.assertEqual(set(reply.json()["saved"]), {one["id"], two["id"]})
         self.assertEqual({row["user_id"] for row in self.table.values()}, {ME})
 
+    # the address book of phones
+    def test_a_phone_is_saved_for_the_user_in_the_token(self):
+        phone, told = str(uuid4()), []
+        with patch.object(server.phones, "seen", lambda *what: told.append(what)), \
+                patch.object(server.phones, "logged_out", lambda *what: told.append(what)):
+            headers = {"Authorization": f"Bearer {token()}"}
+            reply = self.phone.post("/phone", json={"id": phone, "google_id": "abcDEF-123_456"}, headers=headers)
+            self.assertEqual((reply.status_code, reply.json()), (200, {"saved": True}))
+            self.assertEqual(self.phone.post("/phone/off", json={"id": phone}, headers=headers).status_code, 200)
+            self.assertEqual(told, [(ME, phone, "abcDEF-123_456"), (ME, phone)])
+            # and never without a login, for someone else, or with an address that can't be one
+            for path, body in (("/phone", {"id": phone, "google_id": "abcDEF-123_456"}), ("/phone/off", {"id": phone})):
+                self.assertEqual(self.phone.post(path, json=body).status_code, 401)
+                self.assertEqual(self.phone.post(path, json={**body, "user_id": OTHER}, headers=headers).status_code, 422)
+            for bad in ("", "short", "with space in it", "a,b.c&d=e,f,g", "x" * 201):
+                body = {"id": phone, "google_id": bad}
+                self.assertEqual(self.phone.post("/phone", json=body, headers=headers).status_code, 422, bad)
+            self.assertEqual(len(told), 2)
+
+    def test_trouble_with_the_address_book_is_told_without_details(self):
+        with patch.object(server.phones, "seen", side_effect=db.DatabaseError("secret details")):
+            reply = self.phone.post("/phone", json={"id": str(uuid4()), "google_id": "abcDEF-123_456"},
+                                    headers={"Authorization": f"Bearer {token()}"})
+        self.assertEqual(reply.status_code, 503)
+        self.assertNotIn("secret", reply.text)
+
     # talking to the agent
     def ask(self, body, shown=None):
         return self.phone.post("/ask", json=body, headers={"Authorization": f"Bearer {shown or token()}"})

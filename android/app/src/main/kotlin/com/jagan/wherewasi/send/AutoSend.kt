@@ -48,7 +48,10 @@ object AutoSend {
 
 class SendWorker(context: Context, private val job: WorkerParameters) : CoroutineWorker(context, job) {
     override suspend fun doWork(): Result {
-        val result = (applicationContext as WhereWasIApp).sender.send()
+        val app = applicationContext as WhereWasIApp
+        val points = app.sender.send()
+        val told = app.addressBook.tell()       // where notifications go. Mostly there is nothing to tell
+        val result = if (told) points else Sent.TryLater("The server didn't get this phone's address")
         return after(result, soon = AutoSend.SOON in job.tags)
     }
 
