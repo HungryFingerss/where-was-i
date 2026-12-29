@@ -2,6 +2,8 @@ package com.jagan.wherewasi
 
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.ComponentName
+import android.view.WindowManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.NetworkType
@@ -107,6 +109,11 @@ class PushTest {
         app.server.enqueue(MockResponse.Builder().code(503).build())
         service.onMessageReceived(fromServer(*question))
         assertEquals("I have a question about stop 31. It's in the chat.", shown().extras.getString(Notification.EXTRA_TEXT))
+    }
+
+    @Test fun `the keyboard makes the chat smaller, it doesn't push it off the screen`() {
+        val screen = app.packageManager.getActivityInfo(ComponentName(app, MainActivity::class.java), 0)
+        assertEquals(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE, screen.softInputMode)
     }
 
     @Test fun `logged out, a question about my places is not shown`() {
