@@ -46,14 +46,14 @@ class Push(unittest.TestCase):
         return self.answers.get(message["fid"], (200, {"name": "x"}))
 
     def send(self):
-        return push.send("me", 31, "Where Was I", "What was this place?")
+        return push.send("me", which="stop 31", stop=31, message=7)
 
     def test_the_letter(self):
         self.assertEqual(self.send(), {"sent": 1, "dead": 0, "later": 0})
         url, shown, message = self.asked[0]
         self.assertEqual((url, shown), ("https://fcm.googleapis.com/v1/projects/made-up/messages:send", "Bearer pass-1"))
         self.assertEqual(message["fid"], "address-1")
-        self.assertEqual(message["data"], {"which": "31", "title": "Where Was I", "text": "What was this place?"})
+        self.assertEqual(message["data"], {"which": "stop 31", "stop": "31", "message": "7"})
         self.assertEqual(message["android"]["priority"], "HIGH")
         self.assertNotIn("notification", message)          # then Android would draw it without asking the app
 
@@ -97,7 +97,7 @@ class Push(unittest.TestCase):
         self.assertEqual(self.asked[-1][1], "Bearer pass-2")
 
     def test_nobody_else_gets_it(self):
-        self.assertEqual(push.send("someone else", 1, "a", "b"), {"sent": 0, "dead": 0, "later": 0})
+        self.assertEqual(push.send("someone else", stop=1), {"sent": 0, "dead": 0, "later": 0})
 
     def test_a_broken_key_never_shows_itself(self):
         for bad in ("not json", "{}", KEY.replace("BEGIN PRIVATE", "BEGIN BROKEN")):

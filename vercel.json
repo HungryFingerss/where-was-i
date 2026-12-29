@@ -6,6 +6,7 @@
     "src/server.py": { "maxDuration": 300 }
   },
   "schedules": {
-    "nearby-places": { "schedule": "*/15 * * * *", "path": "/jobs/nearby-places", "requestMethod": "POST" }
+    "nearby-places": { "schedule": "*/15 * * * *", "path": "/jobs/nearby-places", "requestMethod": "POST" },
+    "questions": { "schedule": "5-59/15 * * * *", "path": "/jobs/questions", "requestMethod": "POST" }
   }
 }

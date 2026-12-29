@@ -93,6 +93,9 @@ last month?" This file is the design discussion and the decision log. Code comes
 | D44 | Where does the server keep the phones it may write to? | one address per user / a phones table | **a phones table, one row per phone:** phone ID (made by our app, stays the same), user ID, Google's ID (can change), active, last seen, inactive since. **Rows are never deleted,** a dead phone gets active = false. The secret for sending is never in a table, only in the server's settings | keep the history, and see when a phone died | 2026-12-29 |
 | D45 | What if Android closes the app while it records? | tell me, and I tap / start again by itself | **both. The app remembers whether I want recording on, checks every 15 minutes, after a restart and when I open it, and starts it again. If it can't, it tells me.** This needs location "all the time". Stop still means stop | on 29 December it lost seven hours and said nothing | 2026-12-29 |
 | D46 | Who draws a notification? | Google and Android / our app | **our app, always.** The server sends only the information. The app checks that I'm logged in, then shows it | it closes the logout gap, and tapping it can open the right question later | 2026-12-29 |
+| D47 | How many questions a day? | every stop without a name / only stops of 5 minutes or more, and 30 minutes between questions | **every stop, for the trial week.** On the real days so far that would have been 1 to 7 a day, five of the seven within one hour. With the two limits: 1 to 3 | try the full version first, and tighten it if it annoys me | 2026-12-29 |
+| D48 | When does the question come, and with what? | at once, without guesses / a little later, with the map's guesses | **with the guesses.** The map is asked first, also while I'm still there. If the map hasn't answered after one full run, I'm asked anyway, with only the street. **The stop number is always in it,** so I can name any stop later, even after swiping four notifications away | an easy answer matters more than a fast question | 2026-12-29 |
+| D49 | Where does a question live? | only in the notification / in the chat, as something the agent said | **in the chat, as the agent's own message.** The notification only says that it's there, and tapping it opens the chat. An open question keeps the chat open until I answer, however late. No new question while a yes of mine is still open. Google gets only the stop number, the app fetches the words from our own server | the agent has to know what I'm answering | 2026-12-29 |
 
 ## Notes behind the decisions
 
@@ -272,13 +275,9 @@ Notes on D7 (place names):
   get in, so I confirm the list.
 - Today naming changes one visit only (D27). Naming several visits after one yes would be new.
 
-## The agent asks first, still open (nothing is built yet)
+## The agent asks first, still open
 - Built together, step by step: Jagan wants to understand every part of push notifications.
-- Street and guesses are looked up only after a stop is over. To show guesses while I'm still there, that lookup has to
-  happen earlier.
 - The phone sends in batches, so a question can come up to about 15 minutes late.
-- The words of a notification pass through Google. Should a question carry the street and place names, or should the app
-  fetch the words from our server?
 - Which name counts as "already named" when a new stop is close to a named place? Same question as "the same spot" above.
 
 ## Open questions (next, in order)

@@ -98,7 +98,7 @@ private fun StatusLine(home: HomeState, onClick: () -> Unit) {
 @Composable
 private fun Messages(chat: ChatState, modifier: Modifier) {
     val list = rememberLazyListState()
-    LaunchedEffect(chat.messages.size, chat.thinking) { list.scrollToItem(0) }
+    LaunchedEffect(chat.messages.lastOrNull(), chat.thinking) { list.scrollToItem(0) }
     // Upside down, so the newest message is always at the bottom, also when the keyboard opens.
     LazyColumn(modifier.fillMaxWidth().padding(horizontal = 16.dp), list, reverseLayout = true,
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom)) {

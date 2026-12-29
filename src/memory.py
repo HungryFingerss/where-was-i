@@ -83,7 +83,7 @@ def as_text(rows):
         if row["at"][:10] != day:
             day = row["at"][:10]
             lines.append(f"[{day}]")
-        if row["kind"] in ("user", "reply"):
+        if row["kind"] in ("user", "reply", "question"):
             lines.append(f"{'User' if row['kind'] == 'user' else 'Assistant'}: {row['content'][:2000]}")
         elif row["kind"] == "tool_result":
             lines.append(f"(the assistant looked something up: {row['content'][:200]})")

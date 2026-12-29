@@ -167,6 +167,14 @@ class Loop(unittest.TestCase):
         self.assertEqual(self.say("yes"), "Saved: A is now B.")
 
     # questions only I can answer
+    def test_a_late_answer_to_its_own_question(self):
+        session_log.save_question("me", "You were near Mill Road from 5:00 pm to 5:25 pm (stop 3). What was it?", self.now)
+        self.now += timedelta(hours=9)
+        self.say("a bakery called X", calls(("name_stop", {"stop": 3, "name": "X"})), says("Saved for 5 pm."))
+        self.assertEqual([part["role"] for part in self.sent[0][0]], ["system", "assistant", "user"])
+        self.assertIn("(stop 3)", self.sent[0][0][1]["content"])
+        self.assertEqual(self.ran, [("name_stop", {"stop": 3, "name": "X"}, False)])
+
     def test_after_a_question_the_model_has_no_tools_left(self):
         self.say("rename A to B", calls(("rename_place", {})), says("Rename A to B? Yes or no?"))
         self.assertEqual([specs is None for _, specs in self.sent], [False, True])

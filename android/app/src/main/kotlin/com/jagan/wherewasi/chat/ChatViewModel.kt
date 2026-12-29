@@ -32,6 +32,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 if (loggedIn == false) now.value = ChatState(draft = now.value.draft)     // logged out: nothing stays visible
             }
         }
+        viewModelScope.launch { app.chat.news.collect { refresh() } }
     }
 
     fun type(text: String) = now.update { it.copy(draft = text.take(LONGEST)) }
@@ -61,13 +62,19 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         it.copy(messages = it.messages - mine, draft = it.draft.ifEmpty { mine.text }, thinking = false, problem = why)
     }
 
+    // The chat lives on the server, and the agent can speak first. So look again whenever the app is opened.
+    fun refresh() {
+        if (app.account.loggedIn.value == true) viewModelScope.launch { load() }
+    }
+
     private suspend fun load() {
+        val before = now.value.messages
         val got = app.chat.soFar()
         now.update {
             when {
-                it.thinking || it.messages.isNotEmpty() -> it       // I was faster
+                it.thinking || it.messages !== before -> it     // I said something in the meantime: that is newer
                 got is Got.It -> it.copy(messages = got.value, problem = null)
-                got is Got.TryLater -> it.copy(problem = got.why)
+                got is Got.TryLater && before.isEmpty() -> it.copy(problem = got.why)
                 else -> it
             }
         }

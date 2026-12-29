@@ -5,6 +5,8 @@ import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.content.Context
+import android.content.Intent
 import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
@@ -15,6 +17,8 @@ import androidx.activity.result.contract.ActivityResultContracts.RequestMultiple
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jagan.wherewasi.chat.ChatScreen
 import com.jagan.wherewasi.chat.ChatViewModel
@@ -26,6 +30,7 @@ import com.jagan.wherewasi.ui.theme.WhereWasITheme
 class MainActivity : ComponentActivity() {
     private val home: HomeViewModel by viewModels()
     private val chat: ChatViewModel by viewModels()
+    private var openChat by mutableIntStateOf(0)        // goes up each time I tap a question
 
     private val askPermission = registerForActivityResult(RequestMultiplePermissions()) { startRecording() }
     private val askAllTheTime = registerForActivityResult(RequestPermission()) { home.lookAtPermissions() }
@@ -38,6 +43,7 @@ class MainActivity : ComponentActivity() {
             val chatState by chat.state.collectAsStateWithLifecycle()
             WhereWasITheme {
                 Screens(
+                    openChat = openChat,
                     chat = { menu, status -> ChatScreen(homeState, chatState, menu, status, chat::type, chat::send) },
                     recording = { back ->
                         HomeScreen(
@@ -50,10 +56,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // A question was tapped while the app was already open, maybe on the other screen.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == OPEN_CHAT) openChat++
+    }
+
     // The app is on the screen, so Android allows a start now, whatever stopped the recording before.
     override fun onResume() {
         super.onResume()
         home.lookAtPermissions()
+        chat.refresh()
         if (KeepRecording.wanted(this) && !RecorderService.isRecording.value) startRecording()
     }
 
@@ -80,5 +93,13 @@ class MainActivity : ComponentActivity() {
         }
         home.say(problem)
         if (problem == null) RecorderService.start(this)
+    }
+
+    companion object {
+        private const val OPEN_CHAT = "com.jagan.wherewasi.OPEN_CHAT"
+
+        // Brings the app that is already open to the front, instead of opening it a second time.
+        fun chatIntent(context: Context): Intent = Intent(context, MainActivity::class.java).setAction(OPEN_CHAT)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     }
 }

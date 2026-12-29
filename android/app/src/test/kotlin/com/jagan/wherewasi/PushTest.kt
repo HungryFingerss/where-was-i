@@ -7,14 +7,18 @@ import androidx.work.Configuration
 import androidx.work.NetworkType
 import androidx.work.WorkManager
 import com.google.firebase.messaging.RemoteMessage
+import com.jagan.wherewasi.chat.Chat
 import com.jagan.wherewasi.push.PushAddress
 import com.jagan.wherewasi.push.PushService
 import com.jagan.wherewasi.push.Questions
 import com.jagan.wherewasi.push.TellServer
 import com.jagan.wherewasi.send.Account
 import com.jagan.wherewasi.send.AutoSend
+import com.jagan.wherewasi.send.Hub
 import com.jagan.wherewasi.send.TokenStore
 import com.jagan.wherewasi.send.Tokens
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -37,6 +41,8 @@ class RealApp : WhereWasIApp(), Configuration.Provider {
         override fun save(tokens: Tokens) { this@RealApp.tokens = tokens }
         override fun clear() { tokens = null }
     }
+    val server = MockWebServer().apply { start() }
+    override val chat by lazy { Chat(Hub(OkHttpClient(), server.url("/").toString().trimEnd('/'), account)) }
     override val account by lazy { Account(OkHttpClient(), "https://example.test", "public-key", drawer) }
     fun logIn() = drawer.save(Tokens("ticket", "refresh", Long.MAX_VALUE))
 }
@@ -74,31 +80,43 @@ class PushTest {
     }
 
     @Test fun `two questions are two notifications, the same one again is still one`() {
-        Questions.show(app, "stop 1", "Where Was I", "What was this place?")
-        Questions.show(app, "stop 2", "Where Was I", "And this one?")
-        Questions.show(app, "stop 2", "Where Was I", "And this one?")
+        Questions.show(app, "stop 1", "What was this place?")
+        Questions.show(app, "stop 2", "And this one?")
+        Questions.show(app, "stop 2", "And this one?")
         assertEquals(2, shadowOf(manager).size())
     }
 
-    private fun fromServer() = RemoteMessage.Builder("me").setMessageId("1")
-        .addData("which", "31").addData("title", "Where Was I").addData("text", "What was this place?").build()
+    private fun fromServer(vararg data: Pair<String, String>) =
+        RemoteMessage.Builder("me").setMessageId("1").apply { data.forEach { (name, value) -> addData(name, value) } }.build()
 
-    @Test fun `a question from the server is shown, with its words`() {
+    private val question = arrayOf("which" to "stop 31", "stop" to "31", "message" to "7")
+    private fun shown() = shadowOf(manager).allNotifications.single()
+
+    @Test fun `the words of a question come from our own server`() {
         app.logIn()
-        service.onMessageReceived(fromServer())
-        val shown = shadowOf(manager).allNotifications.single()
-        assertEquals("What was this place?", shown.extras.getString(Notification.EXTRA_TEXT))
-        assertEquals(Questions.CHANNEL_ID, shown.channelId)
+        app.server.enqueue(MockResponse.Builder().body("""{"messages": [{"id": 7, "mine": false,
+            "text": "You were near Mill Road (stop 31). What was it?", "at": "2030-01-02T10:00:00+00:00"}]}""").build())
+        service.onMessageReceived(fromServer(*question))
+        assertEquals("You were near Mill Road (stop 31). What was it?", shown().extras.getString(Notification.EXTRA_TEXT))
+        assertEquals(Questions.CHANNEL_ID, shown().channelId)
+        assertEquals(MainActivity::class.java.name, shadowOf(shown().contentIntent).savedIntent.component?.className)
+    }
+
+    @Test fun `if our server doesn't answer, I still hear about it, with the stop number`() {
+        app.logIn()
+        app.server.enqueue(MockResponse.Builder().code(503).build())
+        service.onMessageReceived(fromServer(*question))
+        assertEquals("I have a question about stop 31. It's in the chat.", shown().extras.getString(Notification.EXTRA_TEXT))
     }
 
     @Test fun `logged out, a question about my places is not shown`() {
-        service.onMessageReceived(fromServer())
+        service.onMessageReceived(fromServer(*question))
         assertEquals(0, shadowOf(manager).size())
     }
 
     @Test fun `a message without words shows nothing`() {
         app.logIn()
-        service.onMessageReceived(RemoteMessage.Builder("me").setMessageId("1").addData("a", "b").build())
+        service.onMessageReceived(fromServer("a" to "b"))
         assertEquals(0, shadowOf(manager).size())
     }
 }

@@ -95,12 +95,13 @@ def send_one(key, google_id, data):
     raise PushError(f"Google refused the message ({code}: {reasons or problem.get('status')})")
 
 
-def send(user_id, which, title, text):
+def send(user_id, **data):
     # To every living phone of mine. which: the same one again replaces the notification instead of adding one.
+    data = {name: str(value) for name, value in data.items()}    # Google only takes words
     key = read_key()
     done = {"sent": 0, "dead": 0, "later": 0}
     for phone in phones.living(user_id):
-        how = send_one(key, phone["google_id"], {"which": str(which), "title": title, "text": text})
+        how = send_one(key, phone["google_id"], data)
         if how == "dead":
             phones.gone(phone["id"], phone["google_id"])
         done[how] += 1

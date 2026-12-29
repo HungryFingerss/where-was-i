@@ -10,15 +10,18 @@ from naming import ASK
 
 SILENCE = timedelta(hours=1)                     # an hour without a word, and the next message starts a new session
 
-KINDS = ("user", "reasoning", "tool_call", "tool_result", "reply", "summary")
+KINDS = ("user", "reasoning", "tool_call", "tool_result", "reply", "summary", "question")
+JUST_NOW = timedelta(minutes=2)
 
 
 def begin(user_id, now=None):
-    # My new message: does it carry on, or start a new session? Returns (session, turn).
+    # Something new is said: does it carry on, or start a new session? Returns (session, turn).
+    # After a question from the agent it always carries on, however late I answer. Otherwise it would have forgotten what
+    # it asked.
     now = now or datetime.now(timezone.utc)
-    rows, _ = db.call("GET", "messages", {"select": "session_id,turn,at", "user_id": f"eq.{user_id}", "order": "id.desc",
+    rows, _ = db.call("GET", "messages", {"select": "session_id,turn,at,kind", "user_id": f"eq.{user_id}", "order": "id.desc",
                                           "limit": 1})
-    if rows and now - db.to_time(rows[0]["at"]) <= SILENCE:
+    if rows and (rows[0]["kind"] == "question" or now - db.to_time(rows[0]["at"]) <= SILENCE):
         return rows[0]["session_id"], rows[0]["turn"] + 1
     return str(uuid.uuid4()), 1
 
@@ -29,6 +32,27 @@ def save(user_id, session, turn, kind, content, **more):
         raise ValueError(f"unknown kind: {kind}")
     db.call("POST", "messages", {}, [{"user_id": user_id, "session_id": session, "turn": turn, "kind": kind,
                                       "content": content, **more}], "return=minimal")
+
+
+def save_question(user_id, text, now=None):
+    # The agent speaks first (asking.py). Returns the message's id, so the app can find it.
+    session, turn = begin(user_id, now)
+    rows, _ = db.call("POST", "messages", {"select": "id"}, [{"user_id": user_id, "session_id": session, "turn": turn,
+                                                              "kind": "question", "content": text}], "return=representation")
+    return rows[0]["id"]
+
+
+def in_the_middle(user_id, now=None):
+    # Is this a bad moment for a new question? Yes while we are talking, and while a tool waits for my answer: my "yes" would
+    # go to the wrong question.
+    now = now or datetime.now(timezone.utc)
+    rows, _ = db.call("GET", "messages", {"select": "id,session_id,turn,at,kind,content,call_id,waiting",
+                                          "user_id": f"eq.{user_id}", "kind": "neq.summary", "order": "id.desc", "limit": 30})
+    if not rows or rows[0]["kind"] == "question":
+        return False
+    silent = now - db.to_time(rows[0]["at"])
+    last = [row for row in reversed(rows) if (row["session_id"], row["turn"]) == (rows[0]["session_id"], rows[0]["turn"])]
+    return silent <= JUST_NOW or silent <= SILENCE and question(last) is not None
 
 
 def save_call(user_id, session, turn, call, **more):
@@ -51,7 +75,7 @@ def read_after(user_id, message):
 def read_chat(user_id, most=100):
     # What we said to each other, oldest first, for the screen. Only the newest messages, and nothing that went on behind them.
     rows, _ = db.call("GET", "messages", {"select": "id,at,kind,content", "user_id": f"eq.{user_id}",
-                                          "kind": "in.(user,reply)", "order": "id.desc", "limit": most})
+                                          "kind": "in.(user,reply,question)", "order": "id.desc", "limit": most})
     return [{"id": row["id"], "at": row["at"], "mine": row["kind"] == "user", "text": row["content"]} for row in reversed(rows)]
 
 
@@ -62,7 +86,7 @@ def as_talk(rows):
     for row in rows:
         if row["kind"] == "user":
             talk.append({"role": "user", "content": row["content"]})
-        elif row["kind"] == "reply":
+        elif row["kind"] in ("reply", "question"):
             talk.append({"role": "assistant", "content": row["content"]})
         elif row["kind"] == "tool_call" and row["call_id"] in answers:       # one that broke off halfway would confuse it
             asked = json.loads(row["content"])

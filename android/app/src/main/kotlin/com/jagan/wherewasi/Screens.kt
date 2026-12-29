@@ -11,6 +11,7 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -24,10 +25,13 @@ private enum class Where(val label: String) { CHAT("Chat"), RECORDING("Recording
 
 // Which screen is open. The app starts on the chat; the three lines open a menu with the rest.
 @Composable
-fun Screens(chat: @Composable (menu: () -> Unit, status: () -> Unit) -> Unit, recording: @Composable (back: () -> Unit) -> Unit) {
+fun Screens(openChat: Int, chat: @Composable (menu: () -> Unit, status: () -> Unit) -> Unit, recording: @Composable (back: () -> Unit) -> Unit) {
     var where by rememberSaveable { mutableStateOf(Where.CHAT) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    LaunchedEffect(openChat) {
+        if (openChat > 0) { where = Where.CHAT; drawer.close() }
+    }
 
     ModalNavigationDrawer(
         drawerState = drawer,

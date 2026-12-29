@@ -26,12 +26,12 @@ class SessionLog(unittest.TestCase):
         if method == "POST":
             for row in rows:
                 self.rows.append({"call_id": None, "waiting": None, **row, "id": len(self.rows) + 1, "at": self.now.isoformat()})
-            return [], {}
+            return [self.rows[-1]], {}
         self.assertEqual(method, "GET")          # nothing is ever changed or deleted
         mine = [row for row in self.rows if f"eq.{row['user_id']}" == query["user_id"]
                 and row["id"] > int(query.get("id", "gt.0")[3:])
                 and {"eq.summary": row["kind"] == "summary", "neq.summary": row["kind"] != "summary"}.get(query.get("kind"), True)]
-        return (mine[-1:] if query["order"] == "id.desc" else mine[query["offset"]:]), {}
+        return (mine[::-1][:query["limit"]] if query["order"] == "id.desc" else mine[query["offset"]:]), {}
 
     def turn(self, text, *steps, user="me"):
         session, turn = session_log.begin(user, self.now)
@@ -92,6 +92,40 @@ class SessionLog(unittest.TestCase):
         self.turn("what's the weather?", ("reply", "no idea"))
         self.assertIsNone(session_log.question(self.rows_of(session)))
         self.assertIsNone(session_log.question([]))
+
+    # the agent speaks first
+    def test_a_question_is_something_the_agent_said(self):
+        number = session_log.save_question("me", "What was stop 31?", self.now)
+        self.assertEqual(session_log.as_talk(self.rows), [{"role": "assistant", "content": "What was stop 31?"}])
+        self.assertEqual((number, self.rows[0]["kind"], self.rows[0]["turn"]), (1, "question", 1))
+
+    def test_an_open_question_keeps_the_chat_open_however_late_i_answer(self):
+        morning, _ = self.turn("hi", ("reply", "hello"))
+        self.now += timedelta(hours=5)
+        session_log.save_question("me", "What was stop 31?", self.now)
+        self.assertNotEqual(self.rows[-1]["session_id"], morning)
+        self.now += timedelta(hours=8)
+        self.assertEqual(self.turn("a bakery"), (self.rows[-1]["session_id"], 2))
+        self.assertEqual([part["content"] for part in session_log.as_talk(self.rows_of(self.rows[-1]["session_id"]))],
+                         ["What was stop 31?", "a bakery"])
+
+    def test_four_questions_stay_together(self):
+        for number in range(1, 5):
+            session_log.save_question("me", f"What was stop {number}?", self.now)
+            self.now += timedelta(hours=2)
+        self.assertEqual((len({row["session_id"] for row in self.rows}), [row["turn"] for row in self.rows]), (1, [1, 2, 3, 4]))
+
+    def test_a_bad_moment_for_a_question(self):
+        later = lambda **time: session_log.in_the_middle("me", self.now + timedelta(**time))
+        self.assertFalse(later())                                 # nothing was ever said
+        self.turn("hi", ("reply", "hello"))
+        self.assertEqual((later(minutes=1), later(minutes=3)), (True, False))
+        self.turn("rename A to B", ("call", Call("c1", "rename_place", {})),
+                  ("tool_result", f"Not changed yet. {ASK} rename?", {"call_id": "c1", "waiting": {"place": "p"}}),
+                  ("reply", "Shall I?"))
+        self.assertEqual((later(minutes=30), later(minutes=61)), (True, False))     # my yes only counts for an hour
+        session_log.save_question("me", "What was stop 31?", self.now)
+        self.assertFalse(later())                                 # a second question may follow the first
 
     def test_an_unknown_kind_is_refused(self):
         with self.assertRaises(ValueError):

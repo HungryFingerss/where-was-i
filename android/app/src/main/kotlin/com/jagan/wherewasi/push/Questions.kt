@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import com.jagan.wherewasi.MainActivity
 import com.jagan.wherewasi.R
 
 // Shows a question from the agent as a notification. It has its own channel, so it can be muted without touching the
@@ -21,16 +22,14 @@ object Questions {
     }
 
     // which: two different questions stay two notifications. The same one again replaces itself.
-    fun show(context: Context, which: String?, title: String?, text: String?) {
-        val openApp = PendingIntent.getActivity(
-            context, 0, context.packageManager.getLaunchIntentForPackage(context.packageName), PendingIntent.FLAG_IMMUTABLE
-        )
+    fun show(context: Context, which: String?, text: String) {
+        val openChat = PendingIntent.getActivity(context, 0, MainActivity.chatIntent(context), PendingIntent.FLAG_IMMUTABLE)
         manager(context).notify(which, NOTIFICATION_ID, Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_recording)
-            .setContentTitle(title)
+            .setContentTitle("Where Was I")
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
-            .setContentIntent(openApp)
+            .setContentIntent(openChat)
             .setAutoCancel(true)
             .build())
     }

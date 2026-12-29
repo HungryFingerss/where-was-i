@@ -57,6 +57,15 @@ class ChatTest {
         assertEquals(Instant.parse("2030-01-02T10:00:00.500Z"), got[0].at)
     }
 
+    @Test fun `the words of a question, found by its number`() = runBlocking {
+        val body = """{"messages": [{"id": 7, "mine": false, "text": "What was stop 31?", "at": "2030-01-02T10:00:00+00:00"}]}"""
+        repeat(2) { next(200, body) }
+        assertEquals("What was stop 31?", chat.wordsOf(7))
+        assertEquals(null, chat.wordsOf(8))
+        next(503)
+        assertEquals(null, chat.wordsOf(7))
+    }
+
     @Test fun `a refused ticket is swapped, and the question is asked again`() = runBlocking {
         next(401)
         next(200, """{"access_token": "ticket-2", "refresh_token": "refresh-2", "expires_in": 3600}""")

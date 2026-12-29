@@ -12,6 +12,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))      # so Vercel finds the files next to this one
 import agent
+import asking
 import db
 import phones
 import session_log
@@ -22,6 +23,7 @@ from save_stops import update_stops
 
 # The hub. /points: the phone sends points, hears back which ones are safely saved, and the stops are brought up to date.
 # /ask: the phone sends what I said, and gets the agent's reply. /chat: what we said before, to show when the app opens.
+# /jobs/questions: the same, 5 minutes later, to ask me about stops without a name.
 # /phone: the phone says where Google can reach it, or that I logged out.
 # /jobs/nearby-places: Vercel calls it every 15 minutes (see vercel.json) to look up what is near new stops.
 #   python -m uvicorn server:app --app-dir src        (on the laptop, at http://127.0.0.1:8000)
@@ -156,6 +158,17 @@ def only_vercel(shown: HTTPAuthorizationCredentials | None = Depends(ticket)):
 def nearby_places():
     try:
         done = run()
+    except db.DatabaseError as error:
+        print(error)
+        raise HTTPException(503, "the database is away: the next run will do it")
+    print(done)
+    return done
+
+
+@app.post("/jobs/questions", dependencies=[Depends(only_vercel)])
+def questions():
+    try:
+        done = asking.run()
     except db.DatabaseError as error:
         print(error)
         raise HTTPException(503, "the database is away: the next run will do it")

@@ -41,7 +41,7 @@ open class WhereWasIApp : Application() {         // open: a test puts its own p
 
     val sender by lazy { Sender(hub, database.outbox()) }
 
-    val chat by lazy { Chat(hub) }
+    open val chat by lazy { Chat(hub) }
 
     val pushAddress by lazy { PushAddress(this) }
 

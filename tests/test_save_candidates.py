@@ -16,7 +16,7 @@ METRE = 1 / 111_195
 
 def stop(number, metres, user=ME, status="closed"):
     return {"id": f"00000000-0000-0000-0000-{number:012}", "user_id": user, "lat": 10 + metres * METRE, "lon": 20.0,
-            "status": status, "looked_up_at": None, "start_time": number, "place_id": None, "street": None}
+            "status": status, "looked_up_at": None, "start_time": f"2030-01-02T10:{number:02}:00+00:00", "end_time": "2030-01-02T10:09:00+00:00", "place_id": None, "street": None}
 
 
 class Job(unittest.TestCase):
@@ -35,7 +35,7 @@ class Job(unittest.TestCase):
         if table == "candidates":
             return [row for row in self.candidates.values() if f"eq.{row['stop_id']}" == query["stop_id"]]
         if query["looked_up_at"] == "is.null":
-            return [row for row in self.stops if row["status"] == "closed" and row["looked_up_at"] is None]
+            return [row for row in self.stops if row["looked_up_at"] is None]
         return [row for row in self.stops if row["looked_up_at"] and row["street"] is not None and f"eq.{row['user_id']}" == query["user_id"]]
 
     def add_new(self, _, rows):
@@ -121,6 +121,15 @@ class Job(unittest.TestCase):
         self.stops = [stop(1, 0, status="ongoing")]
         self.assertEqual(sum(save_candidates.run().values()), 0)
 
+    def test_still_there_for_a_while_is_looked_up_too_but_never_close_to_home(self):
+        self.places = [{"id": "my home", "user_id": ME, "lat": 10.0, "lon": 20.0}]
+        there = lambda number, metres, minutes: {**stop(number, metres, status="ongoing"), "start_time": "2030-01-02T10:00:00+00:00",
+                                                 "end_time": f"2030-01-02T10:{minutes}:00+00:00"}
+        self.stops = [there(1, 500, 10), there(2, 900, 18), there(3, 10, 40), there(4, 80, 40)]
+        save_candidates.run()
+        self.assertEqual(self.sent, [900])
+        self.assertEqual([bool(row["looked_up_at"]) for row in self.stops], [False, True, False, False])
+
     def test_nothing_nearby_is_an_answer_too(self):
         self.stops = [stop(1, 0)]
         with patch.object(save_candidates, "ask_all", lambda *_: []):
@@ -137,7 +146,7 @@ class Job(unittest.TestCase):
 
     def test_no_new_lookup_when_time_is_short(self):
         self.stops = [stop(1, 0), stop(2, 500)]
-        clock = iter([0, 0, 100, 100, 100])
+        clock = iter([0, 0, 160, 160, 160])
         with patch.object(save_candidates.time, "monotonic", lambda: next(clock)):
             self.assertEqual(save_candidates.run(), {"home": 0, "private": 0, "reused": 0, "asked": 1, "left": 1})
 

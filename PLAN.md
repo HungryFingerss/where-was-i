@@ -209,8 +209,8 @@ together, one piece at a time, before the place tool (D41, D42).
 | 2. The app gets its ID from Google, and shows a test message sent from Firebase's own page | done 2026-12-29: it arrived with the app in the background, and with the app open |
 | 3. The app gives that ID to our server, which saves it (`sql/008_phones.sql`, `src/phones.py`, `AddressBook.kt`) | done 2026-12-29: my phone's row arrived by itself. A failed address also held up the points, so each has its own job now (`TellServer.kt`) |
 | 4. Our server sends a message through Google (`src/push.py`), and the app shows it only when I'm logged in (D46). `python src/try_push.py` sends one from the laptop | done 2026-12-29: it arrived, sent by our own code. The server itself needs `firebase_key` on Vercel |
-| 5. When to ask, and about which stop | to do |
-| 6. Tapping the notification opens the chat with the question in it | to do |
+| 5. When to ask, and about which stop (`src/asking.py`, its own job every 15 minutes, `sql/009_questions.sql`, D47, D48) | built 2026-12-29, not live yet |
+| 6. Tapping the notification opens the chat with the question in it (D49) | built 2026-12-29, not on the phone yet |
 | 7. One week of real use, then decide what to change | to do |
 
 - **Nothing was recorded on 29 December from 3:41 to 10:37 in the morning, and the app said nothing about it.** Android's own record:

@@ -128,7 +128,7 @@ class Server(unittest.TestCase):
         with patch.object(db, "call", call):
             reply = self.phone.get("/chat", headers={"Authorization": f"Bearer {token()}"})
         self.assertEqual([(one["mine"], one["text"]) for one in reply.json()["messages"]], [(True, "where?"), (False, "At home.")])
-        self.assertEqual((asked[0]["user_id"], asked[0]["kind"]), (f"eq.{ME}", "in.(user,reply)"))
+        self.assertEqual((asked[0]["user_id"], asked[0]["kind"]), (f"eq.{ME}", "in.(user,reply,question)"))
         self.assertEqual(self.phone.get("/chat").status_code, 401)
 
     def test_a_retry_saves_nothing_twice_but_still_hears_got_it(self):
