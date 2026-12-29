@@ -66,7 +66,7 @@ class AddressBookTest {
         book.tell()
         assertEquals("/phone" to """{"id":"$phone","google_id":"second-address"}""", last())     // the same phone
 
-        clock += 23 * 3_600_000L
+        clock += 19 * 3_600_000L
         book.tell()
         assertEquals(2, server.requestCount)
         clock += 2 * 3_600_000L

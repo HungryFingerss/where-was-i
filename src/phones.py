@@ -23,3 +23,13 @@ def logged_out(user_id, phone_id):
     # Only my own phone, and only once: the time it first stopped stays.
     db.call("PATCH", "phones", {"id": f"eq.{phone_id}", "user_id": f"eq.{user_id}", "active": "is.true"},
             {"active": False, "inactive_since": now()}, "return=minimal")
+
+
+def living(user_id):
+    return db.read_all("phones", {"select": "id,google_id", "user_id": f"eq.{user_id}", "active": "is.true", "order": "id"})
+
+
+def gone(phone_id, google_id):
+    # Google says this address is dead. If the phone has told us a new one in the meantime, that one is fine.
+    db.call("PATCH", "phones", {"id": f"eq.{phone_id}", "google_id": f"eq.{google_id}", "active": "is.true"},
+            {"active": False, "inactive_since": now()}, "return=minimal")

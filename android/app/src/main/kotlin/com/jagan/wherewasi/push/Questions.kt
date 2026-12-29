@@ -10,11 +10,10 @@ import com.jagan.wherewasi.R
 // Shows a question from the agent as a notification. It has its own channel, so it can be muted without touching the
 // quiet one that says the app is recording.
 object Questions {
-    const val CHANNEL_ID = "questions"          // also written in the manifest, for when the app is closed
+    const val CHANNEL_ID = "questions"
     private const val NOTIFICATION_ID = 2       // the recorder has 1
 
-    // Made when the app starts, not when a message comes: while the app is closed, Android draws the notification itself
-    // and needs the channel to be there already.
+    // Made when the app starts, so I can find it in the phone's settings before the first question comes.
     fun makeChannel(context: Context) {
         manager(context).createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Questions", NotificationManager.IMPORTANCE_HIGH)       // sound, and it pops up

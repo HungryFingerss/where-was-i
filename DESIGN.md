@@ -91,6 +91,8 @@ last month?" This file is the design discussion and the decision log. Code comes
 | D42 | What if no stop has that name yet? | search the map's guesses for the name / ask for one visit I'm sure of | **ask me when I was last there.** That visit gives the spot, and code looks for my other stops at the same spot. They are shown to me as a strong guess, and I confirm before they get the name. The map's guesses are only a hint, for when I can't remember a visit | the map can miss the place, so a count from its guesses can't be honest. The real answer has to come from me | 2026-12-28 |
 | D43 | How do places get names, when I forget to name them? | wait until I ask / one round-up in the evening / the agent asks me first, per stop | **the agent asks first, with a push notification, like a friend would.** Two moments: while I'm still there, after two heartbeats (about 18 to 20 minutes), or after I leave a shorter stop. It shows the guesses it has. At most one question per stop, and never for home or a place that already has a name. **A one-week trial**, because it may be about 10 a day; if it's annoying, we change it | I often don't name places, and right after a visit I still know the answer | 2026-12-28 |
 | D44 | Where does the server keep the phones it may write to? | one address per user / a phones table | **a phones table, one row per phone:** phone ID (made by our app, stays the same), user ID, Google's ID (can change), active, last seen, inactive since. **Rows are never deleted,** a dead phone gets active = false. The secret for sending is never in a table, only in the server's settings | keep the history, and see when a phone died | 2026-12-29 |
+| D45 | What if Android closes the app while it records? | tell me, and I tap / start again by itself | **both. The app remembers whether I want recording on, checks every 15 minutes, after a restart and when I open it, and starts it again. If it can't, it tells me.** This needs location "all the time". Stop still means stop | on 29 December it lost seven hours and said nothing | 2026-12-29 |
+| D46 | Who draws a notification? | Google and Android / our app | **our app, always.** The server sends only the information. The app checks that I'm logged in, then shows it | it closes the logout gap, and tapping it can open the right question later | 2026-12-29 |
 
 ## Notes behind the decisions
 
@@ -275,6 +277,8 @@ Notes on D7 (place names):
 - Street and guesses are looked up only after a stop is over. To show guesses while I'm still there, that lookup has to
   happen earlier.
 - The phone sends in batches, so a question can come up to about 15 minutes late.
+- The words of a notification pass through Google. Should a question carry the street and place names, or should the app
+  fetch the words from our server?
 - Which name counts as "already named" when a new stop is close to a named place? Same question as "the same spot" above.
 
 ## Open questions (next, in order)

@@ -58,6 +58,7 @@ fun HomeScreen(
     onLogIn: (String, String) -> Unit,
     onSend: () -> Unit,
     onLogOut: () -> Unit,
+    onAllTheTime: () -> Unit,
     onBack: () -> Unit,
 ) {
     Scaffold(
@@ -80,6 +81,10 @@ fun HomeScreen(
             if (state.latest != null) Text("Last point: ${describe(state.latest)}")
             Button(onClick = if (state.recording) onStop else onStart) {
                 Text(if (state.recording) "Stop recording" else "Start recording")
+            }
+            if (!state.startsAlone) {
+                Text("If your phone closes the app, recording can only start again by itself when location is allowed all the time.")
+                OutlinedButton(onClick = onAllTheTime) { Text("Allow all the time") }
             }
 
             HorizontalDivider()
@@ -157,19 +162,19 @@ fun describe(point: Point): String {
 }
 
 private val example = HomeState(
-    recording = true, count = 14, waiting = 14, loggedIn = false,
+    recording = true, count = 14, waiting = 14, loggedIn = false, startsAlone = false,
     latest = Point("1", 1_766_640_000_000, 0.0, 0.0, 12f, null, "fused", 80),
 )
 
 @Preview(showBackground = true)
 @Composable
 fun LoggedOutPreview() {
-    WhereWasITheme { HomeScreen(example, {}, {}, { _, _ -> }, {}, {}, {}) }
+    WhereWasITheme { HomeScreen(example, {}, {}, { _, _ -> }, {}, {}, {}, {}) }
 }
 
 @Preview(showBackground = true)
 @Composable
 fun LoggedInPreview() {
     val state = example.copy(loggedIn = true, waiting = 0, message = "Sent 14 points", pushId = "made-up")
-    WhereWasITheme { HomeScreen(state, {}, {}, { _, _ -> }, {}, {}, {}) }
+    WhereWasITheme { HomeScreen(state, {}, {}, { _, _ -> }, {}, {}, {}, {}) }
 }

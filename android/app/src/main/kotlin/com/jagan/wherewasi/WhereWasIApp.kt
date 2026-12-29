@@ -7,6 +7,8 @@ import com.jagan.wherewasi.data.PhoneDatabase
 import com.jagan.wherewasi.push.AddressBook
 import com.jagan.wherewasi.push.PushAddress
 import com.jagan.wherewasi.push.Questions
+import com.jagan.wherewasi.push.TellServer
+import com.jagan.wherewasi.record.KeepRecording
 import com.jagan.wherewasi.send.Account
 import com.jagan.wherewasi.send.AutoSend
 import com.jagan.wherewasi.send.Hub
@@ -19,7 +21,7 @@ import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
 // Things the whole app shares. They live as long as the app does.
-open class WhereWasIApp : Application() {         // open: a test adds its own WorkManager to it
+open class WhereWasIApp : Application() {         // open: a test puts its own parts in it
     val database by lazy {
         Room.databaseBuilder(this, PhoneDatabase::class.java, "where-was-i.db")
             .addMigrations(PhoneDatabase.ADD_OUTBOX)
@@ -31,7 +33,7 @@ open class WhereWasIApp : Application() {         // open: a test adds its own W
         OkHttpClient.Builder().readTimeout(60, TimeUnit.SECONDS).build()
     }
 
-    val account by lazy {
+    open val account by lazy {
         Account(http, BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY, LockedTokenStore(this))
     }
 
@@ -49,6 +51,8 @@ open class WhereWasIApp : Application() {         // open: a test adds its own W
         super.onCreate()
         AutoSend.everyFifteenMinutes(this)
         Questions.makeChannel(this)
+        TellServer.everyDay(this)
+        KeepRecording.everyFifteenMinutes(this)
     }
 
     // Saving runs here, so stopping the recorder can't cancel a point that is half saved.

@@ -58,6 +58,7 @@ class RecorderService : Service() {
                 .addOnFailureListener { problem -> giveUp(problem) }
             heartbeat.start()
             running.value = true
+            Trouble.clear(this)
         } catch (problem: SecurityException) {      // no location permission
             giveUp(problem)
         } catch (problem: IllegalStateException) {  // Android won't let it start from the background
@@ -160,11 +161,14 @@ class RecorderService : Service() {
                 .setDurationMillis(READING_LIMIT_MS)
                 .build()
 
+        // Start and stop are what I want, so they are remembered. See KeepRecording.
         fun start(context: Context) {
+            KeepRecording.want(context, true)
             context.startForegroundService(Intent(context, RecorderService::class.java))
         }
 
         fun stop(context: Context) {
+            KeepRecording.want(context, false)
             context.stopService(Intent(context, RecorderService::class.java))
         }
     }

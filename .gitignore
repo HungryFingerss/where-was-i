@@ -3,6 +3,9 @@
 
 # secrets
 .env
+# the secret key for sending notifications, wherever it lands
+firebase-key*.json
+*firebase-adminsdk*.json
 
 # the app's Firebase settings: not secret, but this repo is public
 google-services.json

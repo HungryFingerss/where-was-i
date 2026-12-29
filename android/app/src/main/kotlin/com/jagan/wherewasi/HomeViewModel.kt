@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.jagan.wherewasi.data.Point
+import com.jagan.wherewasi.push.TellServer
+import com.jagan.wherewasi.record.KeepRecording
 import com.jagan.wherewasi.record.RecorderService
 import com.jagan.wherewasi.send.AutoSend
 import com.jagan.wherewasi.send.LogIn
@@ -24,6 +26,7 @@ data class HomeState(
     val busy: Boolean = false,
     val message: String? = null,
     val pushId: String? = null,         // null: Google hasn't given one yet
+    val startsAlone: Boolean = true,    // false: recording can't come back by itself after the phone closed the app
 )
 
 // Gathers what the screen shows, and does what its buttons ask.
@@ -31,6 +34,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as WhereWasIApp
     private val busy = MutableStateFlow(false)
     private val message = MutableStateFlow<String?>(null)
+    private val startsAlone = MutableStateFlow(true)
 
     private val points = combine(
         app.database.points().count(), app.database.points().latest(),
@@ -42,6 +46,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val state = combine(points, RecorderService.isRecording, app.account.loggedIn, busy, message) {
             points, recording, loggedIn, busy, message ->
         points.copy(recording = recording, loggedIn = loggedIn, busy = busy, message = message)
+    }.combine(startsAlone) { state, startsAlone -> state.copy(startsAlone = startsAlone)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
 
     init {
@@ -50,10 +55,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun say(text: String?) { message.value = text }
 
+    fun lookAtPermissions() { startsAlone.value = KeepRecording.mayStartAlone(app) }
+
     fun logIn(email: String, password: String) = whileBusy {
         when (app.account.logIn(email.trim(), password)) {
             LogIn.OK -> {
                 app.pushAddress.nobodyTold()
+                TellServer.now(app)
                 AutoSend.soon(app)      // whatever waited for a login can go now
                 "Logged in"
             }

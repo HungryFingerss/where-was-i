@@ -153,6 +153,7 @@ map's scale, so they are rough.
 | 3. Log in, the outbox, "Send now" (a test button; keep or remove it later) | done 2026-12-25: 50 sent, 50 arrived, none twice |
 | 4. Sending by itself (D13) | built 2026-12-25, being tested on the phone |
 | 5. A full day, some of it offline, loses nothing | to do |
+| 6. Recording comes back by itself after Android closed the app (D45, `KeepRecording.kt`, `Trouble.kt`) | 2026-12-29: killed on purpose, it was recording again within 5 seconds. With only the recorder stopped, the 15-minute check brought it back after 11 minutes |
 
 - A point leaves the outbox only when the server has named it as saved. The point itself stays on the phone.
 - The app stays logged in until I log out. Only the login service saying "this login has ended" can end it, never an error.
@@ -206,8 +207,14 @@ together, one piece at a time, before the place tool (D41, D42).
 |---|---|
 | 1. A Firebase project, and the app registered in it | done 2026-12-29 |
 | 2. The app gets its ID from Google, and shows a test message sent from Firebase's own page | done 2026-12-29: it arrived with the app in the background, and with the app open |
-| 3. The app gives that ID to our server, which saves it (`sql/008_phones.sql`, `src/phones.py`, `AddressBook.kt`) | built 2026-12-29, not live yet |
-| 4. Our server sends a message through Google. After a logout without internet the server still thinks the phone is logged in, so the app has to check its login before it shows a question | to do |
+| 3. The app gives that ID to our server, which saves it (`sql/008_phones.sql`, `src/phones.py`, `AddressBook.kt`) | done 2026-12-29: my phone's row arrived by itself. A failed address also held up the points, so each has its own job now (`TellServer.kt`) |
+| 4. Our server sends a message through Google (`src/push.py`), and the app shows it only when I'm logged in (D46). `python src/try_push.py` sends one from the laptop | done 2026-12-29: it arrived, sent by our own code. The server itself needs `firebase_key` on Vercel |
 | 5. When to ask, and about which stop | to do |
 | 6. Tapping the notification opens the chat with the question in it | to do |
 | 7. One week of real use, then decide what to change | to do |
+
+- **Nothing was recorded on 29 December from 3:41 to 10:37 in the morning, and the app said nothing about it.** Android's own record:
+  at 3:57 it closed the app because the phone was low on memory. The phone had not restarted. In that record the app counted as
+  idle, not as recording, so the recorder may have stopped a few minutes earlier for a reason we don't know. The 15-minute job woke the
+  app again later, but the recorder stayed off. The app may only use location "while using the app", so it can't start
+  recording again from the background.

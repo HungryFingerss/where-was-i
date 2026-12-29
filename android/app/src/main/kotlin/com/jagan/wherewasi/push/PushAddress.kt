@@ -25,7 +25,7 @@ class PushAddress(context: Context, private val now: () -> Long = System::curren
         current.value = id
     }
 
-    // New address, or a day has passed: then the server's "last seen" is due as well.
+    // New address, or most of a day has passed: then the server's "last seen" is due as well.
     fun toTell(): String? = id.value?.takeIf { it != saved.getString("told", null) || now() - saved.getLong("told_at", 0) !in 0..A_DAY }
 
     fun told(id: String) = saved.edit().putString("told", id).putLong("told_at", now()).apply()
@@ -34,6 +34,6 @@ class PushAddress(context: Context, private val now: () -> Long = System::curren
     fun nobodyTold() = saved.edit().remove("told").remove("told_at").apply()
 
     private companion object {
-        val A_DAY = TimeUnit.DAYS.toMillis(1)
+        val A_DAY = TimeUnit.HOURS.toMillis(20)     // the daily job doesn't come to the minute
     }
 }

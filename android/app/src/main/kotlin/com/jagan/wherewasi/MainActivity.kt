@@ -1,5 +1,6 @@
 package com.jagan.wherewasi
 
+import android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.POST_NOTIFICATIONS
@@ -11,11 +12,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jagan.wherewasi.chat.ChatScreen
 import com.jagan.wherewasi.chat.ChatViewModel
+import com.jagan.wherewasi.record.KeepRecording
 import com.jagan.wherewasi.record.RecorderService
 import com.jagan.wherewasi.ui.theme.WhereWasITheme
 
@@ -25,6 +28,7 @@ class MainActivity : ComponentActivity() {
     private val chat: ChatViewModel by viewModels()
 
     private val askPermission = registerForActivityResult(RequestMultiplePermissions()) { startRecording() }
+    private val askAllTheTime = registerForActivityResult(RequestPermission()) { home.lookAtPermissions() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,12 +42,25 @@ class MainActivity : ComponentActivity() {
                     recording = { back ->
                         HomeScreen(
                             homeState, ::askThenStart, { RecorderService.stop(this) }, home::logIn, home::sendNow,
-                            home::logOut, back,
+                            home::logOut, ::askForAllTheTime, back,
                         )
                     },
                 )
             }
         }
+    }
+
+    // The app is on the screen, so Android allows a start now, whatever stopped the recording before.
+    override fun onResume() {
+        super.onResume()
+        home.lookAtPermissions()
+        if (KeepRecording.wanted(this) && !RecorderService.isRecording.value) startRecording()
+    }
+
+    // Android opens its own settings page for this one.
+    private fun askForAllTheTime() {
+        if (checkSelfPermission(ACCESS_FINE_LOCATION) == PERMISSION_GRANTED) askAllTheTime.launch(ACCESS_BACKGROUND_LOCATION)
+        else home.say("Press Start recording first, and allow precise location")
     }
 
     private fun askThenStart() {
