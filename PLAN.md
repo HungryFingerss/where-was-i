@@ -152,7 +152,7 @@ map's scale, so they are rough.
 | 2. The heartbeat (D17) | done 2026-12-25: first one after 3 min 1 s. Needs the battery setting "Unrestricted" to be on time |
 | 3. Log in, the outbox, "Send now" (a test button; keep or remove it later) | done 2026-12-25: 50 sent, 50 arrived, none twice |
 | 4. Sending by itself (D13) | built 2026-12-25, being tested on the phone |
-| 5. A full day, some of it offline, loses nothing | to do |
+| 5. A full day, some of it offline, loses nothing | done 2026-12-29: airplane mode on a walk, about 35 minutes with one short online moment. 44 points recorded in that time, all arrived, none twice, no hole |
 | 6. Recording comes back by itself after Android closed the app (D45, `KeepRecording.kt`, `Trouble.kt`) | 2026-12-29: killed on purpose, it was recording again within 5 seconds. With only the recorder stopped, the 15-minute check brought it back after 11 minutes |
 
 - A point leaves the outbox only when the server has named it as saved. The point itself stays on the phone.
@@ -209,8 +209,8 @@ together, one piece at a time, before the place tool (D41, D42).
 | 2. The app gets its ID from Google, and shows a test message sent from Firebase's own page | done 2026-12-29: it arrived with the app in the background, and with the app open |
 | 3. The app gives that ID to our server, which saves it (`sql/008_phones.sql`, `src/phones.py`, `AddressBook.kt`) | done 2026-12-29: my phone's row arrived by itself. A failed address also held up the points, so each has its own job now (`TellServer.kt`) |
 | 4. Our server sends a message through Google (`src/push.py`), and the app shows it only when I'm logged in (D46). `python src/try_push.py` sends one from the laptop | done 2026-12-29: it arrived, sent by our own code. The server itself needs `firebase_key` on Vercel |
-| 5. When to ask, and about which stop (`src/asking.py`, its own job every 15 minutes, `sql/009_questions.sql`, D47, D48) | built 2026-12-29, not live yet |
-| 6. Tapping the notification opens the chat with the question in it (D49) | built 2026-12-29, not on the phone yet |
+| 5. When to ask, and about which stop (`src/asking.py`, its own job every 15 minutes, `sql/009_questions.sql`, D47, D48) | live. 2026-12-30: the server asked by itself, 25 minutes after I left, with the map's guesses |
+| 6. Tapping the notification opens the chat with the question in it (D49) | done 2026-12-29 |
 | 7. One week of real use, then decide what to change | to do |
 
 - **Nothing was recorded on 29 December from 3:41 to 10:37 in the morning, and the app said nothing about it.** Android's own record:
@@ -218,3 +218,20 @@ together, one piece at a time, before the place tool (D41, D42).
   idle, not as recording, so the recorder may have stopped a few minutes earlier for a reason we don't know. The 15-minute job woke the
   app again later, but the recorder stayed off. The app may only use location "while using the app", so it can't start
   recording again from the background.
+
+---
+
+# Version 1 is done (2026-12-30)
+
+Recording, asking, and the agent asking first all run every day. Set aside on purpose: the place tool (D41, D42), a small
+"there again?" question near a named place, searching old chats, the Wi-Fi fingerprint, traces and evals.
+
+# Version 2, the safety version: parked (2026-12-30)
+
+The idea: warn a person when an area is unsafe, with the reasons and a trusted source. No reply in 3 to 5 minutes, and the
+saved emergency contacts are told.
+
+Parked because the data isn't there. It needs crime records that are official, recent and exact about the place. The official
+numbers have all of Bengaluru city as one row. The detailed set stops in March 2024 and its source isn't confirmed.
+
+Comes back when: an official source gives recent records with place, date and time.
